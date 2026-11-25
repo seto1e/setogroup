@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英文題庫">
+<title>英文練習題庫</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#14213d; --muted:#5d6678; --line:#d8dde6;
+  --accent:#1f4fd8; --accent-ink:#ffffff; --accent-soft:#e4eafc;
+  --marker:#ffe45c; --marker-ink:#1a1a1a;
+  --pen:#c8321f; --ok:#12703f; --warn-bg:#fff4cf;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#11141b; --surface:#191d27; --ink:#e7eaf2; --muted:#9aa3b5; --line:#2c3344;
+    --accent:#8aa8ff; --accent-ink:#0d1530; --accent-soft:#222c4d;
+    --marker:#f2d544; --marker-ink:#1a1a1a;
+    --pen:#ff8272; --ok:#6fd49a; --warn-bg:#3a3315;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:22px 18px 90px}
+.screen{display:none}
+.screen.active{display:block}
+h1{font-size:28px;line-height:1.15;margin:6px 0 6px;font-weight:800;letter-spacing:-.3px}
+h2{font-size:19px;margin:26px 0 8px}
+.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+.note{background:var(--warn-bg);border-radius:10px;padding:10px 12px;font-size:13.5px;margin:0 0 18px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* 表單 */
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.field input[type=number]{width:96px;font:inherit;font-weight:700;text-align:right;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.modes{margin:6px 0}
+.mode{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mode input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.mode b{display:block}
+.mode span{display:block;color:var(--muted);font-size:13.5px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
+.check input{margin-top:4px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+
+/* 按鈕 */
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:13px 20px;background:var(--accent);color:var(--accent-ink);cursor:pointer;min-height:48px}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.block{width:100%;margin-top:18px}
+.btn.danger{color:var(--pen);border-color:var(--pen)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.row .btn{flex:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 0}
+
+/* 做題 */
+.topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip{font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.count{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--line);border-radius:4px;margin:10px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.stem{font-size:21px;line-height:1.5;font-weight:600;white-space:pre-wrap;margin:22px 0 18px}
+.blank{display:inline-block;min-width:3.4em;border-bottom:2.5px solid var(--ink);vertical-align:baseline;line-height:1}
+.opts{border-top:1px solid var(--line)}
+.opt{display:grid;grid-template-columns:34px 1fr 24px;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-size:18px;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);padding:15px 4px;cursor:pointer;min-height:58px}
+.opt .badge{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:14px;font-weight:700}
+.opt .mark{font-weight:800;font-size:19px;text-align:center}
+.opt:hover .badge{background:var(--accent-soft)}
+.opt.picked{background:var(--accent-soft)}
+.opt.picked .badge{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.opt.locked{cursor:default}
+.opt.locked:hover .badge{background:transparent}
+.opt.dim{opacity:.5}
+.opt.correct .badge{background:var(--ink);color:var(--bg)}
+.opt.correct .mark{color:var(--ok)}
+.opt.wrong .badge{border-color:var(--pen);color:var(--pen)}
+.opt.wrong .mark{color:var(--pen)}
+.opt.wrong .txt span{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--pen);color:var(--pen)}
+
+/* 螢光筆：答案嘅 highlight */
+.opt.correct .txt span,.blank.filled{
+  background-image:linear-gradient(var(--marker),var(--marker));
+  background-repeat:no-repeat;background-position:0 85%;background-size:100% 78%;
+  color:var(--marker-ink);padding:0 6px;margin-left:-6px;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone;
+  animation:swipe .38s ease-out both;
+}
+.blank.filled{border-bottom-color:transparent;margin:0 2px;padding:0 6px}
+@keyframes swipe{from{background-size:0% 78%}to{background-size:100% 78%}}
+@media (prefers-reduced-motion: reduce){
+  .opt.correct .txt span,.blank.filled{animation:none}
+}
+
+.fb{border-left:4px solid var(--line);padding:2px 0 2px 14px;margin:20px 0 6px}
+.fb.ok{border-left-color:var(--ok)}
+.fb.bad{border-left-color:var(--pen)}
+.verdict{margin:0 0 4px;font-weight:800}
+.fb.ok .verdict{color:var(--ok)}
+.fb.bad .verdict{color:var(--pen)}
+.why{margin:0 0 8px}
+.vocab{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.vchip{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 10px;font-size:14px}
+.vchip b{margin-right:4px}
+.nav{display:flex;gap:10px;margin-top:22px}
+.nav .btn{flex:1}
+.nav .btn.ghost{flex:0 0 38%}
+
+/* 結果 */
+.score{font-size:54px;font-weight:800;line-height:1;margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.review{border-top:1px solid var(--line);padding:18px 0}
+.review .stem{font-size:18px;margin:10px 0 8px}
+.pick-line{font-size:14.5px;margin:0 0 6px}
+
+/* 加題目 */
+textarea{width:100%;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical}
+pre.fmt{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13.5px;overflow:auto;white-space:pre-wrap;margin:8px 0 12px}
+.msg{font-size:14px;margin:10px 0}
+.msg.err{color:var(--pen)}
+.msg ul{margin:6px 0 0;padding-left:20px}
+details{border-top:1px solid var(--line);margin-top:24px;padding-top:6px}
+summary{cursor:pointer;font-weight:700;padding:10px 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:9}
+#toast.show{opacity:1}
+
+/* 其他練習入口 */
+.tools{border-top:1px solid var(--line);margin-top:6px}
+.tool{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px solid var(--line);padding:14px 2px;cursor:pointer}
+.tool b{display:block;font-size:17px}
+.tool span{display:block;color:var(--muted);font-size:13.5px}
+.tool:hover b{color:var(--accent)}
+/* 排序 */
+.on{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:2px}
+.ofix,.oslot{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.otext{flex:1;font-size:17px;line-height:1.55}
+.oempty{flex:1;border:1.5px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted);font-size:14px}
+.ocard{display:block;width:100%;text-align:left;font:inherit;font-size:16.5px;line-height:1.5;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;cursor:pointer}
+.oslot .ocard{flex:1;margin:0;background:var(--accent-soft);border-color:var(--accent)}
+.opool{margin-top:18px}
+.oslot.good .on{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.oslot.bad .on{border-color:var(--pen);color:var(--pen)}
+.omark{font-weight:800;font-size:19px}
+.oslot.good .omark{color:var(--ok)}
+.oslot.bad .omark{color:var(--pen)}
+mark.cue{background-image:linear-gradient(var(--marker),var(--marker));background-repeat:no-repeat;background-position:0 85%;background-size:100% 78%;background-color:transparent;color:inherit;padding:0 3px;border-radius:2px}
+.otext .why{font-size:14.5px;color:var(--muted);margin:6px 0 0}
+/* 筆記 */
+.nsearch{width:100%;font:inherit;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);margin:6px 0 16px}
+details.nsec{margin-top:0;padding-top:0;border-top:1px solid var(--line)}
+details.nsec>summary{font-size:18px;font-weight:700;padding:14px 0}
+.nblk{padding:10px 0;border-top:1px dashed var(--line)}
+.nblk h3,h3.vh{font-size:15px;margin:6px 0 4px;color:var(--accent)}
+h3.vh{margin-top:16px}
+.nblk p{margin:4px 0}
+.nul{margin:4px 0 6px;padding-left:20px}
+.nul li{margin:5px 0}
+.tense h4{margin:0 0 4px;font-size:16.5px}
+.tense h4 span{color:var(--muted);font-weight:500;font-size:14px;margin-left:6px}
+.tense .ex,.vrow .ex{color:var(--muted);font-style:italic}
+.vrow .en{color:var(--ink)}
+.vrow i{color:var(--muted)}
+.tblwrap{overflow-x:auto}
+.ntable{width:100%;border-collapse:collapse;font-size:14.5px}
+.ntable th,.ntable td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.ntable th{color:var(--muted);font-weight:600;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 首頁 -->
+<section class="screen active" id="s-home">
+  <h1>英文練習題庫</h1>
+  <p class="sub" id="homeStats"></p>
+  <div class="note" id="storeWarn" hidden>呢個環境唔支援儲存：加咗嘅題目同錯題本，重新載入後會消失。放上網（或者用瀏覽器直接開檔案）就正常。</div>
+
+  <label class="field">抽幾多題
+    <input id="count" type="number" min="1" inputmode="numeric">
+  </label>
+
+  <div class="modes">
+    <label class="mode"><input type="radio" name="mode" value="practice" checked>
+      <div><b>練習</b><span>揀完即刻對答案，螢光筆標出正確選項，再睇解釋</span></div></label>
+    <label class="mode"><input type="radio" name="mode" value="study">
+      <div><b>溫書</b><span>一開始就標出答案同解釋，用嚟睇同背</span></div></label>
+    <label class="mode"><input type="radio" name="mode" value="exam">
+      <div><b>模擬考試</b><span>全部做完先對答案，最後列出錯題</span></div></label>
+  </div>
+
+  <label class="check"><input type="checkbox" id="onlyWrong"><span>只做錯題本入面嘅題（<span id="wrongN">0</span> 題）</span></label>
+  <label class="check"><input type="checkbox" id="shuffleOpts"><span>打亂選項次序（避免靠 A／B／C 位置死記）</span></label>
+
+  <button class="btn block" id="startBtn">開始</button>
+  <div class="row"><button class="btn ghost" id="toAdd">加題目／備份</button></div>
+  <h2>其他練習</h2>
+  <div class="tools">
+    <button class="tool" id="toOrder"><b>排序練習</b><span>Part 2：重組句子，附重點同解法</span></button>
+    <button class="tool" id="toListen"><b>聽力練習</b><span>朗讀星期、時間、金額、電話號碼</span></button>
+    <button class="tool" id="toNotes"><b>教學筆記</b><span>12 種時態、文法、詞彙中英對照</span></button>
+  </div>
+  <p class="small muted">鍵盤：1／2／3 或 A／B／C 揀答案，Enter 或 → 下一題，← 上一題。</p>
+</section>
+
+<!-- 做題 -->
+<section class="screen" id="s-quiz">
+  <div id="quizBody"></div>
+</section>
+
+<!-- 結果 -->
+<section class="screen" id="s-result">
+  <div id="resultBody"></div>
+</section>
+
+<!-- 加題目 -->
+<section class="screen" id="s-add">
+  <button class="linkbtn" id="addBack">← 返回</button>
+  <h1>加題目</h1>
+  <p class="sub">由 Excel 或文字檔直接貼上，一題一段（段與段之間空一行）。</p>
+<pre class="fmt">About a film
+The film was ______ good, but I thought it was too long.
+A. a bit
+✱ B. quite
+C. just
+解釋：quite + 形容詞 = 相當
+生字：quite=相當；instructor=導師</pre>
+  <p class="small muted">第一行係主題（可以冇），之後係題目句子（可以幾行，例如對話），再來係選項。<b>正確答案</b>用 ✱（或 *）標喺選項前，或者另加一行「答案：B」。Excel 嘅紅字複製後會冇咗顏色，所以要用呢個方法標。「解釋」同「生字」可選；Excel 入面「第 N 題」會自動忽略。</p>
+  <details style="margin-top:10px"><summary class="small">排序題格式（可同選擇題混合貼上）</summary>
+<pre class="fmt">排序｜Topic
+首句：Blue whales are the largest animals on Earth.
+2. They can weigh as much as 200 tons.
+重點：They；as much as
+方法：They 指首句嘅 blue whales
+3. ...
+4. ...</pre></details>
+  <textarea id="importText" rows="12" placeholder="喺度貼上題目…"></textarea>
+  <div class="msg" id="importMsg"></div>
+  <button class="btn block" id="importBtn" disabled>加入題庫</button>
+
+  <h2>匯出成新 HTML</h2>
+  <p class="small muted">所有題目（內置同你剛加嘅）會寫入一個新嘅 HTML 檔並下載。將呢個檔傳去手機，直接開啟就有晒全部題目，唔使再匯入。建議用電腦嘅瀏覽器做呢步。</p>
+  <button class="btn ghost block" id="buildBtn">匯出成新 HTML（全部題目寫入檔案）</button>
+
+  <details>
+    <summary>備份／還原／清除</summary>
+    <p class="small muted">自己加嘅題目只存喺呢個瀏覽器。換手機或電腦，用下面匯出再匯入；想永久寫入網頁，用上面嘅「匯出成新 HTML」。</p>
+    <div class="row"><button class="btn ghost" id="exportBtn">匯出自己加嘅選擇題（JSON）</button></div>
+    <textarea id="exportBox" rows="5" readonly hidden></textarea>
+    <p class="small muted" style="margin-top:16px">匯入（貼上之前匯出嘅內容）</p>
+    <textarea id="jsonIn" rows="4" placeholder='[{"q":"…","options":["…","…","…"],"answer":"B"}]'></textarea>
+    <div class="row"><button class="btn ghost" id="jsonBtn">匯入</button></div>
+    <div class="row">
+      <button class="btn ghost danger" id="clearUser">清除自己加嘅題目</button>
+      <button class="btn ghost danger" id="clearWrong">清空錯題本</button>
+    </div>
+  </details>
+</section>
+
+<!-- 排序 -->
+<section class="screen" id="s-order"><div id="orderBody"></div></section>
+
+<!-- 教學筆記 -->
+<section class="screen" id="s-notes">
+  <button class="linkbtn" id="notesBack">← 返回</button>
+  <h1>教學筆記</h1>
+  <p class="sub">考過嘅重點同方法。可以搜尋英文或中文，例如 tense、reimburse、頻率。</p>
+  <input class="nsearch" id="nsearch" type="search" placeholder="搜尋…">
+  <div id="notesBody"></div>
+</section>
+
+<!-- 聽力 -->
+<section class="screen" id="s-listen"><div id="listenBody"></div></section>
+
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+const PRISTINE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+
+const KEY_USER='eq_user_questions_v1', KEY_WRONG='eq_wrong_ids_v1', KEY_PREF='eq_prefs_v1';
+
+/* =====================================================================
+   內置題庫：想永久加題目，就喺呢個陣列加一項。
+   欄位：topic 主題 / q 題目 / options 選項 / answer 正確字母 /
+         explain 解釋（可選）/ vocab 生字，格式「word=中文；word2=中文」（可選）
+   ===================================================================== */
+/*BUILTIN_START*/const BUILTIN=[
+{topic:"About a film",q:"The film was ______ good, but I thought it was too long.",options:["a bit","quite","just"],answer:"B",
+ explain:"quite + 形容詞（英式）＝「相當、頗」，同後面 but 帶出嘅保留態度吻合。a bit 多數配負面或中性形容詞（a bit tired），just 唔係程度副詞用法。",vocab:"quite=相當"},
+{topic:"Birthday celebration",q:"Bailey will be here soon. She ______ your birthday cake from the shop now.",options:["is getting","get","gotten"],answer:"A",
+ explain:"now 配現在進行式 is getting，表示此刻正在進行（去緊攞蛋糕）。get 同主語 She 唔配（She get ✗），gotten 係過去分詞，前面要有 has／have。",vocab:""},
+{topic:"Hassan's new job",q:"X: Did you hear about Hassan? He ______ to one of the smaller stores.\nY: Oh no! He won't be happy when he finds out!",options:["is getting moved","is moved","has moved"],answer:"C",
+ explain:"現在完成式 has moved：調動已經發生，現在仍然有結果。is getting moved 係「正被調動緊」，同「聽聞已經調咗」嘅語氣唔同；is moved 係被動一般現在式，多表示習慣或狀態。備註：語義上 Hassan 仲未知，其實 has been moved 更自然，不過選項冇呢個形式。",vocab:"find out=發現、得知"},
+{topic:"In the dark",q:"Can you turn the light on in here? It is so dark, I can ______ see!",options:["mostly","actually","hardly"],answer:"C",
+ explain:"hardly + 動詞＝幾乎唔…（I can hardly see ＝ 我幾乎睇唔到）。hardly 本身已經帶否定意思，所以唔再加 not。mostly（大部分）、actually（其實）語義唔夾。",vocab:"hardly=幾乎不；mostly=大部分"},
+{topic:"Tennis skills",q:"Do you want to improve your tennis skills? Then we recommend hiring a good ______ to personally teach you.",options:["competitor","instructor","champion"],answer:"B",
+ explain:"to teach you 係線索，要揀「教人嘅人」。instructor ＝ 導師、教練；competitor 係對手、參賽者，champion 係冠軍，兩者都唔負責教。",vocab:"instructor=導師、教練；competitor=競爭對手；champion=冠軍"},
+{topic:"Need to buy",q:"A: We don't have much ______ in the car.\nB: OK, we'll get some before we leave tomorrow. It's a long journey.",options:["paper","petrol","Money"],answer:"B",
+ explain:"in the car ＋ long journey → 車用燃料。petrol 係英式用語（美式叫 gas），而且係不可數名詞，同 much 搭配合適。",vocab:"petrol=汽油（英式）；journey=旅程"},
+{topic:"Work in progress",q:"A: Have you finished the report, Ying?\nB: I haven't done as much ______ I wanted to, but I'll finish it tomorrow.",options:["that","all","as"],answer:"C",
+ explain:"as much as ＝ 同…一樣多（as…as 比較結構）。前面已有 as much，空格補後半個 as，帶出比較對象 I wanted to。",vocab:""},
+{topic:"New business",q:"A: Do you know where Mr Fletcher is?\nB: I think he went to Head Office to sign the new ______ with Silver Inc.",options:["letter","application","contract"],answer:"C",
+ explain:"sign a contract with a company（同某公司簽合約）係最常見搭配。letter、application 通常配 write／send／submit，唔係 sign。",vocab:"contract=合約"},
+{topic:"Seeing a colleague",q:"______ James, please say hello to him and tell him I will call him.",options:["If you will see","If you see","If you saw"],answer:"B",
+ explain:"第一條件句（真實可能）：if + 現在式，主句用祈使句或 will。if 子句唔用 will（If you will see ✗）；If you saw 係過去式，變成假設語氣，唔符合「可能真係會見到」。",vocab:""},
+{topic:"",q:"A: Unfortunately, I ______ my driving test yesterday.\nB: Sorry to hear it. You can do it again next month.",options:["failed","prepared","studied"],answer:"A",
+ explain:"yesterday 配過去式；Sorry to hear it 係安慰，所以係壞消息 → failed（考唔合格）。prepared、studied 後面通常要加 for 先接 test。",vocab:"fail a test=考試不及格"},
+{topic:"Nearly late",q:"I am in a ______. The train leaves in 30 minutes and I haven't finished packing my bag yet.",options:["worry","hurry","trouble"],answer:"B",
+ explain:"in a hurry ＝ 趕時間（固定搭配）。in trouble 係惹上麻煩，in a worry 唔成立。",vocab:"in a hurry=趕時間；pack=執行李"},
+{topic:"Laura's job",q:"A: Did you hear that Laura left her job at Heywards?\nB: I don't ______ her. It's a terrible place to work.",options:["blame","accuse","Charge"],answer:"A",
+ explain:"I don't blame her ＝ 我唔怪佢（可以理解）。accuse 要接 sb of sth，charge 要接 sb with sth，唔可以咁直接用。",vocab:"blame=責怪；accuse=指控；charge=控告"},
+{topic:"Playing sport",q:"When I was younger, I ______ play basketball really well, but then I broke my arm.",options:["might","can","could"],answer:"C",
+ explain:"When I was younger 指過去，could 表示過去嘅能力（以前識打）。can 係現在，might 係可能性而唔係能力。",vocab:""},
+{topic:"Saying a name correctly",q:"A: How do you ______ your name?\nB: It's Noel. It's the same as saying 'Nobel', but without the 'b'.",options:["translate","announce","pronounce"],answer:"C",
+ explain:"問個名點讀 → pronounce（發音）。translate 係翻譯，announce 係宣布。",vocab:"pronounce=發音"},
+{topic:"Family celebration",q:"A: Is cooking them dinner a ______ way to celebrate my grandparents' wedding anniversary?\nB: Yes, I think it'll be a lovely experience.",options:["useful","suitable","satisfied"],answer:"B",
+ explain:"a ___ way to celebrate ＝ 適合嘅慶祝方式 → suitable。satisfied 係人嘅感受（滿意），唔可以形容 way；useful 係實用，唔係「適合場合」。",vocab:"suitable=合適；anniversary=週年紀念"},
+{topic:"Getting a travel visa",q:"Your appointment may take ______ long time. You will be in our office for at least one hour.",options:["a quite","quite","quite a"],answer:"C",
+ explain:"quite a + 形容詞 + 單數可數名詞（quite a long time ＝ 相當長時間）。quite 要放喺冠詞 a 前面。",vocab:""},
+{topic:"Choosing a film",q:"A: Let's go and see that new comedy at the cinema.\nB: Can we watch a science fiction film ______ than a comedy?",options:["apart","beside","rather"],answer:"C",
+ explain:"rather than ＝ 而唔係，用嚟表達選擇（想睇科幻而唔係喜劇）。apart 要配 from，beside 係「旁邊」。",vocab:""},
+{topic:"Hard work",q:"A: Everyone at the company has worked hard this year.\nB: Yes, everyone should ______ over the holidays.",options:["rest","is resting","Rested"],answer:"A",
+ explain:"should 後面接動詞原形：should rest。is resting、Rested 都唔係原形。",vocab:""},
+{topic:"Rainy day",q:"A: Why are you taking your umbrella?\nB: I know it's dry now, but if it ______ , I'll need it.",options:["rains","rained","will rain"],answer:"A",
+ explain:"第一條件句：if + 現在式（rains），主句用 will（I'll need）。if 子句唔用 will。",vocab:"umbrella=雨傘"},
+{topic:"自創｜過去完成式",q:"By the time we arrived at the station, the train ______.",options:["has left", "left", "had left"],answer:"C",
+ explain:"By the time + 過去式（arrived）訂出一個過去參照點，喺嗰點之前已經完成嘅動作用過去完成式 had left。has left 係現在完成式，唔可以同過去參照點並用。",vocab:"depart=出發、離開；by the time=到…嗰陣"},
+{topic:"自創｜將來完成式被動",q:"The new software ______ by the IT team by the end of next week.",options:["will have been installed", "will have installed", "will be installing"],answer:"A",
+ explain:"software 係被安裝（被動），而 by the end of next week 指某個將來時間點之前已完成（將來完成式），所以用 will have been + 過去分詞。will have installed 係主動，後面欠賓語；will be installing 係進行式，唔表示「期限前完成」。",vocab:"install=安裝；by the end of=到…結束前"},
+{topic:"自創｜被動進行式",q:"We can't use the meeting room because it ______ at the moment.",options:["cleans", "is cleaning", "is being cleaned"],answer:"C",
+ explain:"房間係被清潔（被動），at the moment 表示此刻進行中，所以用 is being + 過去分詞。is cleaning 變成房間自己去清潔；cleans 係一般現在式，表示習慣而唔係此刻。",vocab:"at the moment=而家"},
+{topic:"自創｜第三條件句",q:"If she ______ the deadline, she would have lost the contract.",options:["hadn't met", "didn't meet", "wouldn't meet"],answer:"A",
+ explain:"主句係 would have lost（第三條件句嘅結果，指過去未發生嘅假設），if 子句就要用 had + 過去分詞。didn't meet 係第二條件句（對現在嘅假設），wouldn't 唔可以放喺 if 子句。",vocab:"deadline=限期；contract=合約"},
+{topic:"自創｜否定副詞倒裝",q:"Not only ______ late, but he also forgot the documents.",options:["he arrived", "did he arrive", "he did arrive"],answer:"B",
+ explain:"Not only 放句首，要將助動詞提前，變成「助動詞 + 主語 + 動詞原形」（did he arrive）。其餘兩個語序都冇倒裝。",vocab:"not only…but also=不但…而且"},
+{topic:"自創｜wish 過去式遺憾",q:"I wish I ______ more attention in the training session yesterday.",options:["paid", "would pay", "had paid"],answer:"C",
+ explain:"yesterday 指過去，wish 表達對過去嘅遺憾，要用 had + 過去分詞。paid 係對現在嘅遺憾，would pay 係對他人行為或將來嘅不滿。",vocab:"pay attention=留意、專心；session=一節、一場"},
+{topic:"自創｜後置過去分詞",q:"The documents ______ to the client yesterday contained several errors.",options:["sent", "sending", "to send"],answer:"A",
+ explain:"句子嘅謂語係 contained，所以空格係後置修飾語，即縮略被動關係從句（which were sent），用過去分詞表示「被寄出」。sending 係主動，to send 表示目的或將來。",vocab:"contain=包含；error=錯誤"},
+{topic:"自創｜職場詞彙",q:"The company plans to ______ fifty new staff next year.",options:["recover", "recruit", "reserve"],answer:"B",
+ explain:"recruit ＝ 招聘（新員工）。recover 係康復或取回，reserve 係預留或預訂。",vocab:"recruit=招聘；staff=員工"},
+{topic:"自創｜職場詞彙",q:"Please keep your receipts. We will ______ you for any travel costs.",options:["reproduce", "reject", "reimburse"],answer:"C",
+ explain:"reimburse sb for sth ＝ 退還某人嘅開支，後面常接 for。reproduce 係複製，reject 係拒絕。",vocab:"reimburse=報銷、退還；receipt=收據；expenses=開支"},
+{topic:"自創｜職場詞彙",q:"I'm afraid I have to ______ our meeting until next week; something urgent has come up.",options:["postpone", "prevent", "pretend"],answer:"A",
+ explain:"postpone ＝ 延期，until next week 係線索。prevent 係阻止，pretend 係假裝。",vocab:"postpone=延期；come up=突然出現"},
+{topic:"自創｜短語動詞",q:"She was offered the job, but she ______ it because the salary was too low.",options:["turned up", "turned down", "turned over"],answer:"B",
+ explain:"turn down an offer ＝ 拒絕邀請或提議。turn up 係出現或調大聲量，turn over 係翻轉。",vocab:"turn down=拒絕；salary=薪金"},
+{topic:"自創｜固定搭配",q:"We worked all weekend to ______ the deadline.",options:["reach", "catch", "meet"],answer:"C",
+ explain:"meet a deadline ＝ 趕及限期，係固定搭配。reach 通常配 target、agreement，catch 配 bus、train。",vocab:"meet a deadline=趕及限期"}
+];/*BUILTIN_END*/
+/*ORDER_START*/const ORDERING=[
+{topic:"Blue Whales",first:"Blue whales are the largest animals that we have ever seen on Earth.",s:[
+ {t:"They can be very large, up to 100 feet long, and they can weigh as much as 200 tons.",hl:["They","very large"],why:"They 指首句嘅 blue whales；very large 回扣首句 largest，再用數字（100 feet、200 tons）將「最大」具體化。"},
+ {t:"To compare with something we all know, that is the equivalent of about four big buses.",hl:["To compare with","that"],why:"that 指上一句嘅長度同重量；To compare with 引入生活化比較，所以一定喺數字之後。"},
+ {t:"What's more, just their hearts alone weigh as much as a family car.",hl:["What's more","their"],why:"What's more 表示再加一個更驚人嘅事實；their 指 blue whales；由整體（體型）講到局部（心臟），所以放最後。"}]},
+{topic:"Electric cars",first:"Hi Harpreet! Mark and I have sold our petrol car, and we are thinking about buying an electric one.",s:[
+ {t:"We did this because we don't want a car which is bad for the environment.",hl:["did this","because"],why:"did this 嘅 this 指首句嘅 sold our petrol car；because 解釋賣車原因，所以緊接首句。"},
+ {t:"I know that you have had an electric car for a couple of years now.",hl:["you","have had"],why:"主語由 we 轉做 you（Harpreet），因為下一步要向對方請教；現在完成式 have had … for 交代對方嘅經驗。"},
+ {t:"So, is it OK if I send you a list of questions about how it has been to drive?",hl:["So","it"],why:"So 帶出結論或目的（所以我想問你）；it 指 electric car；請求通常放最後。"}]},
+{topic:"Email to a friend",first:"Hi, Maria! How are you doing? I'm really looking forward to my visit next week.",s:[
+ {t:"Do you remember the museum we visited last time I was there? It was amazing.",hl:["last time I was there","the museum"],why:"last time I was there 對應首句嘅 my visit（上次同今次）；the museum 係新引入嘅話題物件。"},
+ {t:"Do you think we can go back there? There were things I still want to see.",hl:["go back there","things I still want to see"],why:"there 指 the museum；things I still want to see 解釋點解想再去，並預告末句嘅 everything I want to。"},
+ {t:"Then I'll feel like I've seen everything I want to in Bogotá, but I'll still visit you again!",hl:["Then","everything I want to"],why:"Then 表示「去咗之後」嘅結果；everything I want to 回應上句 things I still want to see；最後以「仍然會再嚟」作結。"}]},
+{topic:"Looking for work",first:"Here's some advice to make looking for an online job easier.",s:[
+ {t:"Never think of your job search as something you can complete in just one or two days.",hl:["job search","Never think"],why:"job search 重現首句 looking for an online job；Never think… 就係首句所講 advice 嘅第一點。"},
+ {t:"In fact, it can take several months to find the job that is right for you.",hl:["In fact","several months"],why:"In fact 用嚟加強或更正前句；several months 同 one or two days 形成對比；it 指 job search。"},
+ {t:"Of course, this is only the case if you're looking for a long-term career, not a casual job.",hl:["Of course","this is only the case"],why:"this 指「要幾個月」；Of course 加入限制條件（只適用長期工作），屬補充，所以放最後。"}]},
+{topic:"A new place",first:"When you travel, arriving in a new city can be particularly stressful, especially if you're travelling alone.",s:[
+ {t:"This is because you may be tired from your journey, and everything around you might seem very strange.",hl:["This is because"],why:"This 指首句嘅 stressful；This is because 係解釋原因嘅固定句型，所以緊接首句。"},
+ {t:"If that sounds like you, a good piece of advice is to prepare in advance for your arrival.",hl:["that","a good piece of advice"],why:"that 指上一句描述嘅處境（累同陌生）；由「問題」轉入「建議」。"},
+ {t:"For example, make sure you have some local money and the directions to your accommodation.",hl:["For example","local money"],why:"For example 將上一句 prepare in advance 舉例具體化，所以一定喺建議之後。"}]},
+{topic:"Disappearing beaches",first:"Scientists have warned that over half of the world's beaches will disappear by 2100.",s:[
+ {t:"This is because sea levels are rising, which puts the coastline in many countries in danger.",hl:["This is because","which"],why:"This 指首句嘅預測；because 解釋原因；which 指 sea levels are rising 呢個情況。"},
+ {t:"We also need to improve how we manage our beaches, and better protect them.",hl:["also","them"],why:"also 表示再加解決方向；them 指 beaches；主語轉做 We，由原因轉去行動。"},
+ {t:"But there is hope if we can change our daily habits and significantly reduce pollution.",hl:["But","there is hope"],why:"But 由危機轉到希望；「有希望」係總結，所以放最後。"}]},
+{topic:"自創｜A new gym",first:"Our town has just opened a new sports centre next to the library.",s:[
+ {t:"It has a swimming pool, a gym and a small café.",hl:["It","a swimming pool, a gym"],why:"It 指首句嘅 sports centre；用具體設施（pool、gym、café）說明新中心。"},
+ {t:"Because of this, many people now go there after work.",hl:["Because of this","there"],why:"this 指設施齊全；there 指 sports centre；原因接結果。"},
+ {t:"As a result, the old gym across the road has lost most of its customers.",hl:["As a result","the old gym"],why:"As a result 表示再一層結果；the old gym 係新引入對象，用嚟收尾說明影響。"}]},
+{topic:"自創｜Working from home",first:"More and more people now work from home at least two days a week.",s:[
+ {t:"One reason for this is that they save time by not travelling to the office.",hl:["One reason for this","they"],why:"this 指首句嘅趨勢；One reason… 引入原因；they 指 people。"},
+ {t:"However, some employees say they miss talking to their colleagues.",hl:["However","miss talking"],why:"However 轉折，由好處轉到問題。"},
+ {t:"For this reason, many companies ask staff to come in once a week.",hl:["For this reason","staff"],why:"this reason 指上一句嘅問題（想念同事）；公司因此嘅對策，放最後。"}]},
+{topic:"自創｜Learning to cook",first:"Last year, I decided to learn how to cook.",s:[
+ {t:"At first, I could only make toast and boiled eggs.",hl:["At first","could only"],why:"At first 開始時間順序；扣住首句 learn how to cook，講起點。"},
+ {t:"Then I started watching videos online, which showed me simple recipes.",hl:["Then","which"],why:"Then 表示之後；which 指 watching videos online。"},
+ {t:"Now I can cook dinner for my whole family every weekend.",hl:["Now","can cook"],why:"Now 同 At first 形成前後對比；時間線以現在作結。"}]},
+{topic:"自創｜A late delivery",first:"I ordered a coat from your website two weeks ago, but it still hasn't arrived.",s:[
+ {t:"I contacted your customer service team last Monday, and they promised to look into it.",hl:["last Monday","they promised","look into it"],why:"last Monday 係首句 two weeks ago 之後嘅跟進行動；they 指 customer service team；it 指未送到嘅外套。"},
+ {t:"Unfortunately, I have heard nothing since then.",hl:["Unfortunately","since then"],why:"then 指 last Monday；Unfortunately 表示結果令人失望。"},
+ {t:"Therefore, I would like a full refund as soon as possible.",hl:["Therefore","a full refund"],why:"Therefore 表示因果：因為冇回音，所以要求退款；請求放最後。"}]},
+{topic:"自創｜Sleep",first:"Many people think they can manage on very little sleep.",s:[
+ {t:"In fact, studies show that adults who sleep less than six hours a night find it harder to concentrate.",hl:["In fact","find it harder to concentrate"],why:"In fact 用研究推翻首句嘅想法。"},
+ {t:"This can lead to mistakes at work and even accidents on the road.",hl:["This","mistakes at work"],why:"This 指「難以集中」；之後講後果（錯誤同意外）。"},
+ {t:"To avoid these problems, doctors recommend going to bed at the same time every night.",hl:["these problems","To avoid"],why:"these problems 指 mistakes 同 accidents；To avoid… 引出解決辦法，所以放最後。"}]},
+{topic:"自創｜Recycling plastic",first:"Plastic bottles take hundreds of years to break down in nature.",s:[
+ {t:"For that reason, recycling them is far better than throwing them away.",hl:["For that reason","them"],why:"that reason 指首句（要幾百年先分解）；them 指 plastic bottles。"},
+ {t:"Once collected, the bottles are cleaned and cut into tiny pieces.",hl:["Once collected","the bottles"],why:"Once collected 由回收過程嘅第一步開始；the bottles 回扣上句嘅 them。"},
+ {t:"These pieces can then be melted and made into new products, such as clothes or bags.",hl:["These pieces","then"],why:"These pieces 指 tiny pieces；then 表示下一步；最後一步產出新產品。"}]}
+];/*ORDER_END*/
+const NOTES=[
+{title:"1. 各部分解題方法",blocks:[
+ {t:"ul",h:"Part 1（選擇題）",x:[
+  "**先睇空格前後，判斷詞性同結構**：要名詞？動詞原形？過去分詞？好多題淨係呢步就可以排走兩個選項（例：yours 對 your；should 後面要原形）。",
+  "**再睇邏輯線索**：yesterday、by the time、now、this time next month 呢類時間詞，鎖定時態；上下句嘅意思鎖定詞義。",
+  "**搭配題冇規則可推**，要用「搭配組」記，例如 meet a deadline、process an application、sign a contract。",
+  "**兩個選項意思相近時，睇後面接乜**：remind sb to do、accuse sb of、blame sb for、charge sb with。",
+  "**非分級形容詞（impossible、perfect）唔可以配 very**，要配 absolutely；呢個係額外排除機制。"]},
+ {t:"ul",h:"語境完成（Reading 頭幾題）",x:[
+  "用前文事實排除矛盾選項：已經 leaving the office，就唔會 finish work later。",
+  "留意 so／because／but 帶出嘅因果同轉折；空格要提供「原因」或「後續」，唔係隨便一句真話。",
+  "呢類題難度約 A2，重點係睇清楚前文講咗乜，唔好被選項中熟口嘅詞帶走。"]},
+ {t:"ul",h:"Part 2（排序）",x:[
+  "見「排序練習」入面嘅方法：先搵第 2 句，再搵末句，中間靠連接詞同指代詞。"]},
+ {t:"ul",h:"Part 3（聽力）",x:[
+  "先睇題目同選項，預測會聽到邊類資訊（星期？時間？金額？號碼？）。",
+  "選項通常全部會喺音檔出現，答案係「最後確認或更正後」嘅版本，留意 but、actually、sorry、instead、I mean。",
+  "數字：thirteen／thirty、fifteen／fifty 靠重音分；電話號碼逐位記，留意前後位置調轉。",
+  "頻率題會用同義轉換（daily、twice a week），要對應到 day／week／month 嘅單位。"]}
+]},
+{title:"2. 十二種時態（Tenses）",blocks:[
+ {t:"p",x:"考試好少直接問「呢句係乜時態」，而係靠**時間線索**揀形式。先記形式，再記線索詞。"},
+ {t:"tense",n:1,en:"Present simple",zh:"一般現在式",form:"V（三單加 s）／do、does + V",use:"習慣、事實、時間表。",sig:"always, usually, every day, 時間表",ex:"She works in a hospital. The train leaves at 10 a.m."},
+ {t:"tense",n:2,en:"Present continuous",zh:"現在進行式",form:"am／is／are + V-ing",use:"此刻進行中；暫時狀況；已經安排好嘅近期將來。",sig:"now, at the moment, this week",ex:"She is getting your cake from the shop now. I'm seeing her on Friday."},
+ {t:"tense",n:3,en:"Present perfect",zh:"現在完成式",form:"have／has + 過去分詞",use:"過去發生，同現在有關：結果、經驗、持續至今。",sig:"yet, already, just, ever, never, since, for, so far, this morning（時段未完）",ex:"The company has implemented a new hiring process. I have worked here since 2019."},
+ {t:"tense",n:4,en:"Present perfect continuous",zh:"現在完成進行式",form:"have／has been + V-ing",use:"由過去持續到現在，強調過程或時長。",sig:"for, since, all day, lately",ex:"I have been waiting for an hour."},
+ {t:"tense",n:5,en:"Past simple",zh:"一般過去式",form:"V-ed／不規則動詞過去式",use:"已完結而且有明確過去時間嘅動作。",sig:"yesterday, last week, ago, in 2019",ex:"I went to the restaurant yesterday evening."},
+ {t:"tense",n:6,en:"Past continuous",zh:"過去進行式",form:"was／were + V-ing",use:"過去某一刻正在進行；被另一動作打斷嘅背景動作。",sig:"while, when, at 8 o'clock yesterday",ex:"I was cooking when she called."},
+ {t:"tense",n:7,en:"Past perfect",zh:"過去完成式",form:"had + 過去分詞",use:"喺某個過去時間點之前已經完成（「過去嘅過去」）。",sig:"by the time + 過去式, before, after, already",ex:"By the time we arrived, the train had left."},
+ {t:"tense",n:8,en:"Past perfect continuous",zh:"過去完成進行式",form:"had been + V-ing",use:"喺某個過去時間點之前，一直持續緊。",sig:"for, since + 過去參照點",ex:"She was tired because she had been working all night."},
+ {t:"tense",n:9,en:"Future simple（will）／be going to",zh:"一般將來式",form:"will + V；be going to + V",use:"will：即時決定、預測、承諾。be going to：有現時證據嘅預測，或已決定嘅計劃。",sig:"tomorrow, next week, I think；現時跡象",ex:"I'll call you tonight. I'm on the bus, so I'm going to be late."},
+ {t:"tense",n:10,en:"Future continuous",zh:"將來進行式",form:"will be + V-ing",use:"將來某一刻正在進行。",sig:"this time next month, at 8 tomorrow",ex:"This time next month, I'll be sitting on a beach in Thailand."},
+ {t:"tense",n:11,en:"Future perfect",zh:"將來完成式",form:"will have + 過去分詞",use:"到將來某個時間點之前已經完成。",sig:"by the end of next week, by 2030, by then",ex:"The software will have been installed by Friday."},
+ {t:"tense",n:12,en:"Future perfect continuous",zh:"將來完成進行式",form:"will have been + V-ing",use:"到將來某一點為止，已經持續咗幾耐。",sig:"by next June + for + 時段",ex:"By June, I will have been working here for ten years."},
+ {t:"ul",h:"常見陷阱",x:[
+  "**if、when、as soon as、by the time、before、after 引導嘅時間或條件子句，用現在式表示將來**：If it rains, I'll need it（唔係 if it will rain）。",
+  "**for + 時段、since + 起點 → 完成式**：I have worked here since 2019。",
+  "**有明確過去時間（yesterday、last year、ago）→ 過去式**，唔用現在完成式。",
+  "**狀態動詞（know、like、want、believe）一般唔用進行式**。",
+  "will be doing 同 will do：前者係「嗰一刻正在做」，後者係「會去做」。"]}
+]},
+{title:"3. 被動式（Passive）",blocks:[
+ {t:"p",x:"形式：**be + 過去分詞**。當主語係動作嘅**承受者**（試代入「被」字），或者施事者唔重要或者唔知，就用被動。"},
+ {t:"table",head:["時態","被動形式","例句"],rows:[
+  ["一般現在","am／is／are + pp","English is spoken here."],
+  ["現在進行","am／is／are being + pp","The room is being cleaned."],
+  ["一般過去","was／were + pp","The shop was robbed this morning."],
+  ["過去進行","was／were being + pp","The bridge was being repaired."],
+  ["現在完成","has／have been + pp","The jewellery has been stolen."],
+  ["過去完成","had been + pp","The files had been deleted."],
+  ["一般將來","will be + pp","The results will be announced."],
+  ["將來完成","will have been + pp","The work will have been finished by Friday."],
+  ["情態動詞","can／must／should be + pp","The form must be signed."]]},
+ {t:"ul",h:"重點",x:[
+  "**being + pp** 係被動進行式：We aren't being trained enough（我哋未被訓練足夠）。",
+  "**後置過去分詞**：The report (which was) shown to the investors… 縮略成 The report shown to the investors…，表示「被展示」；用 V-ing 就係主動。",
+  "被動式嘅句子要有完整謂語：The report shown to investors **is** not the one I approved。"]}
+]},
+{title:"4. 條件句、wish、建議後嘅虛擬式",blocks:[
+ {t:"table",head:["類型","形式","例句"],rows:[
+  ["零條件（通則）","if + 現在式, 現在式","If you heat ice, it melts."],
+  ["第一條件（真實可能）","if + 現在式, will + V","If it rains, I'll need my umbrella."],
+  ["第二條件（現在或將來不真實）","if + 過去式, would + V","If I had more time, I would learn French."],
+  ["第三條件（過去不真實）","if + had + pp, would have + pp","If she hadn't met the deadline, she would have lost the contract."],
+  ["混合條件","if + had + pp, would + V","If I had studied harder, I would be a doctor now."]]},
+ {t:"ul",h:"重點",x:[
+  "**if 子句唔用 will／would**：If you see James…（唔係 If you will see）。",
+  "**unless ＝ if not**；**as long as、provided that、supposing that** ＝ 只要，後面用現在式；**in case** ＝ 以防（先做預防動作）。",
+  "**省略 if 嘅倒裝**：Had we realised ＝ If we had realised；Were I you ＝ If I were you；Should you need help ＝ If you need help。",
+  "**wish + 過去式**：對現在嘅遺憾（I wish I had more time）。**wish + had + pp**：對過去嘅遺憾（I wish I had paid attention）。**wish + would**：對他人行為嘅不滿（I wish he would stop）。",
+  "**suggest／recommend／insist／demand + (that) + 主語 + 動詞原形**（英式亦可加 should）：The receptionist suggested she call later.",
+  "第二、三條件同 wish 共用同一個機制：**時態倒退一格表示「非事實」**。"]}
+]},
+{title:"5. 情態動詞（Modal verbs）",blocks:[
+ {t:"table",head:["功能","用法","例句"],rows:[
+  ["請求","Can／Could／Would you…?（Could 更禮貌）","Could you help me with these bags?"],
+  ["許可","May／Can I…?（May 較正式）","May I go to the party?"],
+  ["提議","Shall I／we…?；Why don't we…?","Shall we start the meeting?"],
+  ["過去能力","could + V","I could play well when I was younger."],
+  ["肯定推斷（現在）","must be","He must be tired."],
+  ["肯定推斷（過去）","must have + pp","Someone must have changed the report."],
+  ["否定推斷（過去）","can't have + pp","She can't have left yet."],
+  ["可能（過去）","might／may have + pp","He might have forgotten."],
+  ["應該但冇做","should have + pp","You should have called me."],
+  ["本來冇需要","needn't have + pp","We needn't have hurried."]]},
+ {t:"ul",h:"重點",x:[
+  "情態動詞後面接**動詞原形**，唔加 to，亦唔可以用 is／rested：everyone should rest。",
+  "請求同許可嘅分別：Could you…?（你可唔可以幫我）對 May I…?（我可唔可以）。"]}
+]},
+{title:"6. 倒裝同強調",blocks:[
+ {t:"p",x:"否定或限制性副詞放句首時，要將**助動詞放喺主語前面**：副詞 + 助動詞 + 主語 + 動詞。動詞冇助動詞，就加 do／does／did。"},
+ {t:"table",head:["副詞","例句"],rows:[
+  ["Never／Rarely／Seldom","Never had Emma expected to get the promotion."],
+  ["Not only … but also","Not only did he arrive late, but he also forgot the documents."],
+  ["No sooner … than","No sooner had we arrived than it started to rain."],
+  ["Hardly … when","Hardly had she sat down when the phone rang."],
+  ["Under no circumstances","Under no circumstances should you open this door."],
+  ["Only when／Not until","Only when I got home did I notice my keys were missing."]]},
+ {t:"ul",h:"重點",x:[
+  "**Had we realised …** 係第三條件句省略 if 之後嘅倒裝，同 **Never had Emma …** 共用「had + 主語」嘅形式，但觸發原因唔同。",
+  "倒裝屬正式書面語，B2–C1 級嘅題目先會出現。"]}
+]},
+{title:"7. 比較同固定句型",blocks:[
+ {t:"table",head:["句型","意思","例句"],rows:[
+  ["the same as","同…一樣（the 一定要有）","It's the same as yours."],
+  ["as … as／as much as","同…一樣","I haven't done as much as I wanted to."],
+  ["the + 比較級, the + 比較級","越…越…","The more I study, the less I know."],
+  ["rather than","而唔係","Can we watch a sci-fi film rather than a comedy?"],
+  ["quite a + 形容詞 + 單數名詞","相當…嘅…","It may take quite a long time."],
+  ["such a／so … that","咁…以致…","It was such a long wait that we left."],
+  ["hardly／barely／scarcely","幾乎唔（本身已含否定，唔再加 not）","I can hardly see."],
+  ["too + adj／adj + enough","太…／夠…","It's too dark. It isn't bright enough."]]},
+ {t:"ul",h:"重點",x:[
+  "**雙比較結構要配對**：空格前後其中一半已經有 the + 比較級，另一半就要補返 the + 比較級。",
+  "**quite 要放喺冠詞 a 前面**：quite a long time。"]}
+]},
+{title:"8. 限定詞、數量詞、所有格",blocks:[
+ {t:"ul",x:[
+  "**some** 多用於肯定句；**any** 用於疑問句、否定句，亦可表示「任何」：Did you find any glasses? Anything (that) you need…（任何你需要嘅嘢；關係代詞 that 可省略）。",
+  "**much + 不可數名詞、many + 可數名詞**；a lot of 兩者都得。",
+  "**a few／a little**：有一啲（正面）；**few／little**：幾乎冇（負面）。",
+  "**each／every**：每一個；**either／neither**：兩者之一／兩者都唔。",
+  "**所有格形容詞（my、your）後面要接名詞；獨立所有格（mine、yours、hers、ours、theirs）後面唔接名詞**：It's the same as yours.",
+  "**'s 後面省略名詞**：at the doctor's（醫生診所）、at the dentist's；複數所有格係 doctors'。",
+  "**成對物件永遠複數**：glasses、trousers、scissors。",
+  "**時間固定搭配**：this morning／afternoon／evening、tonight；過去就係 yesterday morning、last night。"]}
+]},
+{title:"9. 關係子句同分詞",blocks:[
+ {t:"ul",x:[
+  "**who／which／that／whose** 引導定語從句；受詞位置嘅 that 可以省略。",
+  "**, which 可以指成句嘅內容**：Sea levels are rising, which puts the coastline in danger（which 指「海平面上升呢件事」）。",
+  "**過去分詞（被動）**：the documents sent to the client ＝ the documents (which were) sent to the client。",
+  "**V-ing（主動）**：the man standing there ＝ the man who is standing there。",
+  "**to 不定式**：the first person to arrive、the best way to learn。"]}
+]},
+{title:"10. 連接詞同銜接詞（排序題重點）",blocks:[
+ {t:"table",head:["類別","詞語","例句"],rows:[
+  ["因果","so 所以；therefore 因此；as a result 結果；This is because 呢個係因為","Sales are strong. We are therefore opening an office there."],
+  ["對比","but／however 然而；although 雖然；on the other hand 另一方面；despite + 名詞","However, some employees miss their colleagues."],
+  ["補充遞進","also；moreover 此外；what's more 而且；in addition；not only … but also","What's more, their hearts weigh as much as a car."],
+  ["舉例","for example／for instance；such as","For example, make sure you have some local money."],
+  ["加強或更正","in fact 事實上；actually 其實；of course 當然（亦可帶出限制）","In fact, it can take several months."],
+  ["時間次序","first, then, after that, finally；at first；eventually；once + 過去分詞","At first, I could only make toast. Then I watched videos."],
+  ["條件","if；unless；as long as；provided that；supposing that；in case","Supposing that everything goes as planned, it takes ten weeks."],
+  ["目的","to + V；in order to；so that","To celebrate, we are giving a discount."]]},
+ {t:"ul",h:"重點",x:[
+  "排序題最常靠嘅係**指代詞（this、that、they、it、there、them）**同**連接詞**；指代對象一定要喺前面已經出現。",
+  "therefore 比 so 正式，位置較靈活（We are therefore opening…）。"]}
+]},
+{title:"11. 詞彙中英對照（可搜尋）",blocks:[
+ {t:"vocab",h:"職場／招聘",list:[
+  ["recruit","v.","招聘","to find and hire new employees","The company plans to recruit fifty new staff."],
+  ["candidate","n.","應徵者、候選人","a person being considered for a job","We only have two candidates for the job."],
+  ["applicant","n.","申請人","a person who formally applies for a job, visa, etc.","Each applicant must fill in a form."],
+  ["shortlist","n./v.","入圍名單；列入入圍名單","a short list of the best candidates","Three people were shortlisted for interview."],
+  ["vacancy","n.","職位空缺","a job that is available","There is a vacancy in the sales team."],
+  ["promotion","n.","升職","a move to a higher position at work","She hopes to get a promotion this year."],
+  ["colleague","n.","同事","a person you work with","I'll ask my colleague to help."],
+  ["supervisor","n.","主管","a person who is in charge of workers","Please report to your supervisor."],
+  ["resign","v.","辭職","to officially leave a job","She resigned after the argument."],
+  ["appoint","v.","委任","to choose someone for a job","They appointed a new manager."],
+  ["probation","n.","試用期","a trial period at a new job","New staff have a three-month probation."],
+  ["qualification","n.","資格、學歷","an exam or course you have passed","Do you have any teaching qualifications?"],
+  ["implement","v.","實施、執行","to put a plan or system into action","The company has implemented a new hiring process."],
+  ["training","n.","培訓","teaching skills for a job","The training was very difficult."]]},
+ {t:"vocab",h:"商務／財務",list:[
+  ["invoice","n.","發票、費用單","a bill for goods or services","Please send the invoice by email."],
+  ["refund","n./v.","退款","money given back to a customer","Customers can ask for a full refund."],
+  ["reimburse","v.","報銷、退還","to pay back money someone has spent","We will reimburse you for travel costs."],
+  ["expenses","n.","開支","money spent for work","Keep your receipts for business expenses."],
+  ["revenue","n.","營業額、收入","money a company earns","Revenue rose by ten per cent."],
+  ["proceeds","n.","所得款項","money made from an event or sale","The proceeds will go to the charity."],
+  ["assets","n.","資產","things of value that a person or company owns","The company sold some of its assets."],
+  ["budget","n.","預算","a plan for how to spend money","We have a very small budget."],
+  ["profit","n.","利潤","money left after costs","The shop made a small profit."],
+  ["contract","n.","合約","a legal agreement","He went to sign the new contract."],
+  ["negotiate","v.","談判、協商","to discuss in order to reach an agreement","They negotiated the price for hours."],
+  ["deadline","n.","限期","the latest time to finish something","We worked all weekend to meet the deadline."],
+  ["postpone","v.","延期","to move to a later time","We must postpone the meeting."],
+  ["investor","n.","投資者","a person who puts money into a business","The report was shown to the investors."],
+  ["inflation","n.","通貨膨脹","a general rise in prices","With inflation rising, we have no choice."]]},
+ {t:"vocab",h:"產品／客服／服務",list:[
+  ["fault","n.","缺陷、故障","something wrong with a product","There is a fault in the product."],
+  ["defect","n.","瑕疵","a flaw in how something is made","The machine has a serious defect."],
+  ["complaint","n.","投訴","a statement that you are not satisfied","The customer made a complaint."],
+  ["warranty","n.","保養（期）","a promise to repair a product","The phone comes with a two-year warranty."],
+  ["replacement","n.","替換品","a new one in place of the old","We will send you a replacement."],
+  ["process","v.","處理（申請等）","to deal with officially","It can take ten days to process your visa application."],
+  ["patience","n.","耐性","the ability to wait calmly","Thank you for your patience."],
+  ["available","adj.","可用、有空","able to be used or reached","Is there a computer available?"],
+  ["accommodation","n.","住宿","a place to stay","Make sure you have the directions to your accommodation."],
+  ["appointment","n.","預約","an arranged time to see someone","I have an appointment at the doctor's."]]},
+ {t:"vocab",h:"事故／司法／新聞",list:[
+  ["arrest","v.","拘捕","when the police take someone because of a crime","The police have arrested two people."],
+  ["charge","v.","控告","to officially accuse someone of a crime","He was charged with robbery."],
+  ["witness","n.","目擊者","a person who sees something happen","A witness saw the car."],
+  ["investigate","v.","調查","to try to find out the facts","The police are investigating the robbery."],
+  ["evidence","n.","證據","facts that show something is true","There is no evidence yet."],
+  ["chain of events","phr.","事件經過","things that happened one after another","We need to check the chain of events first."],
+  ["robbery","n.","搶劫","stealing using force or threat","The robbery happened this morning."],
+  ["verdict","n.","裁決","a court's decision","The jury reached a verdict."],
+  ["coastline","n.","海岸線","the land along the edge of the sea","The coastline is in danger."],
+  ["earthquake","n.","地震","a sudden shaking of the ground","Many buildings were damaged in the earthquake."]]},
+ {t:"vocab",h:"情緒／性格／形容詞",list:[
+  ["confused","adj.","困惑","not able to understand","I'm a bit confused about the refunds."],
+  ["thoughtful","adj.","體貼","thinking about other people's feelings","He is very thoughtful."],
+  ["confident","adj.","有信心","sure about something","I'm confident I got the job."],
+  ["ambitious","adj.","有抱負","wanting to be successful","She is an ambitious young manager."],
+  ["determined","adj.","堅決","having decided not to give up","He is determined to win."],
+  ["respectable","adj.","體面、受人尊敬","having a good reputation","They are a respectable family."],
+  ["optimistic","adj.","樂觀","expecting good things","She stayed optimistic."],
+  ["therapeutic","adj.","有療癒作用","helping you relax or feel better","Washing up is quite therapeutic."],
+  ["upset","adj.","難過","unhappy or worried","He was upset about the news."],
+  ["reliable","adj.","可靠","able to be trusted","He is a reliable colleague."],
+  ["suitable","adj.","合適","right for a purpose","Is it a suitable way to celebrate?"],
+  ["ridiculous","adj.","荒謬","very silly","I've never heard such a ridiculous thing!"],
+  ["marvellous","adj.","極好（英式拼法）","wonderful","He is a marvellous friend."],
+  ["costly","adj.","代價高昂","expensive or causing a loss","These mistakes could prove costly."]]},
+ {t:"vocab",h:"日常及其他",list:[
+  ["petrol","n.","汽油（英式）","fuel for cars (US: gas)","We need to buy petrol before the journey."],
+  ["fuel","n.","燃料","what is burned to give power","We're running low on fuel."],
+  ["instructor","n.","導師、教練","a person who teaches a skill","Hire a good tennis instructor."],
+  ["pronounce","v.","發音","to say a word in a certain way","How do you pronounce your name?"],
+  ["anniversary","n.","週年紀念","a date remembered every year","It's my grandparents' wedding anniversary."],
+  ["bestseller","n.","暢銷書","a book that sells very well","It was last year's number one bestseller."],
+  ["manuscript","n.","手稿","an author's text before it is printed","The author sent the manuscript to the publisher."],
+  ["restore","v.","修復、恢復","to bring back to a former state","The old buildings were restored."],
+  ["glory","n.","榮耀、昔日風采","great beauty or fame","The buildings were restored to their former glory."],
+  ["journey","n.","旅程","travel from one place to another","It's a long journey."],
+  ["grasp","v.","領會、抓緊","to understand; to hold firmly","It's tricky to grasp the concept of a word."]]}
+]},
+{title:"12. 易混詞辨析",blocks:[
+ {t:"table",head:["一組詞","分別"],rows:[
+  ["heal／cure／repair","heal：傷口癒合；cure：治癒疾病；repair：修理物件。"],
+  ["grasp／grab／grip","grasp：領會（概念）；grab：猛然抓住；grip：緊握。"],
+  ["blame／accuse／charge","blame sb：責怪（唔怪佢）；accuse sb of：指控；charge sb with：以某罪名起訴。"],
+  ["remind／recall／remember","remind sb to do：提醒某人做；recall：憶起；remember：記得。"],
+  ["arrest／stop／prevent","arrest：拘捕人；stop：停止；prevent：預防事件發生（prevent a robbery）。"],
+  ["revenue／proceeds／profit","revenue：營業額；proceeds：一次活動或出售所得；profit：扣除成本後嘅利潤。"],
+  ["candidate／applicant","candidate：被考慮嘅人選；applicant：提出申請嘅人。"],
+  ["available／empty／alone","available：可用、有空；empty：空嘅（容器、房）；alone：單獨（人）。"],
+  ["recruit／recover／reserve","招聘／康復或取回／預留或預訂。"],
+  ["suitable／useful／satisfied","suitable：合適；useful：有用；satisfied：滿意（人嘅感受）。"],
+  ["meet／reach／catch","meet a deadline（趕及限期）；reach an agreement／a target；catch a bus／a train。"],
+  ["fault／defect／symptom／concern","fault：缺陷或故障；defect：製造瑕疵；symptom：病徵；concern：擔憂。"],
+  ["turn down／turn up／turn over","拒絕／出現或調大聲／翻轉。"]]}
+]},
+{title:"13. 英式用語同聽力數字",blocks:[
+ {t:"ul",h:"時間同數字",x:[
+  "**half six ＝ 6:30**（英式口語）；half past six 亦係 6:30；quarter to six ＝ 5:45；quarter past six ＝ 6:15。",
+  "**double five ＝ 55**；**oh ＝ 0**（讀電話號碼時）：210-4837 讀成 two one oh, four eight three seven。",
+  "**thirteen（thir-TEEN）對 thirty（THIR-ty）**；fifteen 對 fifty；sixteen 對 sixty：teen 結尾重音喺後，ty 結尾重音喺前。",
+  "**Monday 同 Sunday 近音**（/ˈmʌndeɪ/ 對 /ˈsʌndeɪ/），只差開頭 /m/ 同 /s/。",
+  "價錢：£15 讀 fifteen pounds；£1.50 讀 one pound fifty。"]},
+ {t:"ul",h:"英美用語對照",x:[
+  "petrol（美：gas）、flat（美：apartment）、lift（美：elevator）、queue（美：line）、holiday（美：vacation）、mobile（美：cell phone）、biscuit（美：cookie）。",
+  "拼寫：jewellery（美：jewelry）、marvellous（美：marvelous）、colour（美：color）。"]}
+]}
+];
+
+// ==== PARSER START ====
+function norm(s){return String(s).toLowerCase().replace(/[_＿]+/g,'_').replace(/\s+/g,' ').trim();}
+function qid(q){
+  const s=norm(q.q)+'|'+q.options.map(norm).join('|');
+  let h=5381;
+  for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}
+  return 'q'+(h>>>0).toString(36);
+}
+const OPT_RE=/^([*✱＊★]\s*)?([A-Da-d])\s*[.)．、]\s*(.+?)\s*([*✱＊★])?$/;
+const ANS_RE=/^(?:答案|正確答案|answer|ans)\s*[:：]\s*([A-Da-d])/i;
+const EXP_RE=/^(?:解釋|解释|解說|explain|explanation)\s*[:：]\s*(.*)$/i;
+const VOC_RE=/^(?:生字|詞彙|vocab|words?)\s*[:：]\s*(.*)$/i;
+function parseText(text){
+  const items=[], errors=[];
+  let t=String(text).replace(/\r/g,'').replace(/\u00a0/g,' ');
+  t=t.replace(/^[ \t]*第\s*\d+\s*題[ \t]*\t?[ \t]*"?/gm,'\n\n');
+  const blocks=t.split(/\n[ \t]*\n/).map(b=>b.trim()).filter(Boolean);
+  blocks.forEach((raw,bi)=>{
+    const b=raw.replace(/^"+/,'').replace(/"+$/,'');
+    const lines=b.split('\n').map(s=>s.trim()).filter(Boolean);
+    const stemL=[], opts=[], expl=[], voc=[];
+    let correct=null, mode='stem', m;
+    for(const ln of lines){
+      if((m=ln.match(ANS_RE))){correct=m[1].toUpperCase();mode='after';continue;}
+      if((m=ln.match(EXP_RE))){expl.push(m[1]);mode='expl';continue;}
+      if((m=ln.match(VOC_RE))){voc.push(m[1]);mode='voc';continue;}
+      if(mode==='expl'){expl.push(ln);continue;}
+      if(mode==='voc'){voc.push(ln);continue;}
+      if((m=ln.match(OPT_RE))){
+        opts.push(m[3].trim());
+        if(m[1]||m[4]) correct=m[2].toUpperCase();
+        mode='opts';continue;
+      }
+      if(mode==='opts'){ if(opts.length) opts[opts.length-1]+=' '+ln; continue; }
+      if(mode==='after') continue;
+      stemL.push(ln);
+    }
+    let topic='', stem='';
+    if(stemL.length>=2){topic=stemL[0];stem=stemL.slice(1).join('\n');}
+    else{stem=stemL[0]||'';}
+    const tag='第 '+(bi+1)+' 段'+(stem?'（'+stem.slice(0,22)+'…）':'');
+    if(!stem){errors.push(tag+'：搵唔到題目句子');return;}
+    if(opts.length<2){errors.push(tag+'：選項少於 2 個（選項要寫成 A. / B. / C.）');return;}
+    const ci=correct?correct.charCodeAt(0)-65:-1;
+    if(ci<0||ci>=opts.length){errors.push(tag+'：冇標明正確答案（喺正確選項前加 ✱，或者加一行「答案：B」）');return;}
+    items.push({topic:topic,q:stem,options:opts,answer:String.fromCharCode(65+ci),explain:expl.join(' ').trim(),vocab:voc.join('；').trim()});
+  });
+  return {items:items,errors:errors};
+}
+// ==== PARSER END ====
+
+/* ===== 工具 ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function validItem(o){
+  return o&&typeof o.q==='string'&&Array.isArray(o.options)&&o.options.length>=2&&o.options.length<=4&&
+    typeof o.answer==='string'&&/^[A-D]$/.test(o.answer)&&(o.answer.charCodeAt(0)-65)<o.options.length;
+}
+
+let canStore=true;
+try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){canStore=false;}
+const store={
+  mem:{},
+  get(k,d){try{if(canStore){const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}}catch(e){}return (k in this.mem)?this.mem[k]:d;},
+  set(k,v){this.mem[k]=v;try{if(canStore)localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+
+let userQs=(store.get(KEY_USER,[])||[]).filter(validItem);
+let wrongIds=store.get(KEY_WRONG,[])||[];
+let prefs=Object.assign({count:40,mode:'practice',shuffle:false},store.get(KEY_PREF,{}));
+let run=null, currentScreen='home', pending=[];
+
+function allQuestions(){
+  const seen=new Set(), res=[];
+  BUILTIN.concat(userQs).forEach(q=>{
+    const id=qid(q);
+    if(!seen.has(id)){seen.add(id);res.push(Object.assign({},q,{id:id}));}
+  });
+  return res;
+}
+function saveUser(){store.set(KEY_USER,userQs);}
+function saveWrong(){store.set(KEY_WRONG,wrongIds);}
+function recordResult(id,ok){
+  const has=wrongIds.indexOf(id)>=0;
+  if(ok&&has){wrongIds=wrongIds.filter(x=>x!==id);saveWrong();}
+  if(!ok&&!has){wrongIds.push(id);saveWrong();}
+}
+
+let toastT=null;
+function toast(msg){
+  const t=$('#toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id==='s-'+name));
+  currentScreen=name;window.scrollTo(0,0);
+}
+
+/* ===== 首頁 ===== */
+function renderHome(){
+  const all=allQuestions();
+  const ids=new Set(all.map(q=>q.id));
+  const wrongN=wrongIds.filter(id=>ids.has(id)).length;
+  $('#homeStats').textContent='題庫共 '+all.length+' 題（內置 '+BUILTIN.length+'，自己加 '+userQs.length+'）';
+  $('#wrongN').textContent=wrongN;
+  $('#storeWarn').hidden=canStore;
+  const c=$('#count');
+  c.max=all.length;
+  c.value=Math.max(1,Math.min(parseInt(c.value,10)||prefs.count||40,all.length||1));
+  const r=document.querySelector('input[name=mode][value='+prefs.mode+']');
+  if(r) r.checked=true;
+  $('#shuffleOpts').checked=!!prefs.shuffle;
+}
+
+function makeItem(q,sh){
+  let opts=q.options.map((t,i)=>({t:t,ok:String.fromCharCode(65+i)===q.answer}));
+  if(sh) opts=shuffle(opts);
+  return {q:q,opts:opts,picked:null};
+}
+function startRunWith(qs,mode,sh){
+  run={mode:mode,items:qs.map(q=>makeItem(q,sh)),i:0,warned:false};
+  showScreen('quiz');renderQ();
+}
+function startFromHome(){
+  const mode=document.querySelector('input[name=mode]:checked').value;
+  const onlyWrong=$('#onlyWrong').checked, sh=$('#shuffleOpts').checked;
+  let n=parseInt($('#count').value,10);
+  let pool=allQuestions();
+  if(onlyWrong){const w=new Set(wrongIds);pool=pool.filter(q=>w.has(q.id));}
+  if(!pool.length){toast(onlyWrong?'錯題本係空嘅':'題庫係空嘅');return;}
+  pool=shuffle(pool);
+  if(!(n>0)) n=pool.length;
+  pool=pool.slice(0,Math.min(n,pool.length));
+  prefs={count:n,mode:mode,shuffle:sh};store.set(KEY_PREF,prefs);
+  startRunWith(pool,mode,sh);
+}
+
+/* ===== 渲染 ===== */
+function stemHTML(q,fill){
+  let first=true;
+  return esc(q).replace(/[_＿]{2,}/g,()=>{
+    if(fill!==null&&first){first=false;return '<span class="blank filled">'+esc(fill)+'</span>';}
+    first=false;
+    return '<span class="blank">&nbsp;</span>';
+  });
+}
+function vocabHTML(v){
+  if(!v) return '';
+  const chips=String(v).split(/[;；]/).map(s=>s.trim()).filter(Boolean).map(s=>{
+    const m=s.split(/[=＝]/);const w=(m[0]||'').trim();const z=m.slice(1).join('=').trim();
+    return '<span class="vchip"><b>'+esc(w)+'</b>'+(z?esc(z):'')+'</span>';
+  });
+  return chips.length?'<p class="vocab">'+chips.join('')+'</p>':'';
+}
+function fbHTML(it,withVerdict){
+  const ci=it.opts.findIndex(o=>o.ok);
+  let h;
+  if(withVerdict){
+    const ok=it.picked!==null&&it.opts[it.picked].ok;
+    h='<div class="fb '+(ok?'ok':'bad')+'"><p class="verdict">'+(ok?'答啱':'答錯，正確答案係 '+String.fromCharCode(65+ci)+'. '+esc(it.opts[ci].t))+'</p>';
+  }else h='<div class="fb">';
+  h+=it.q.explain?'<p class="why">'+esc(it.q.explain)+'</p>':'<p class="why muted">未有解釋。喺題目加一行「解釋：…」就會顯示喺度。</p>';
+  h+=vocabHTML(it.q.vocab)+'</div>';
+  return h;
+}
+
+function renderQ(){
+  const it=run.items[run.i], n=run.items.length;
+  const ci=it.opts.findIndex(o=>o.ok);
+  const reveal=run.mode==='study'||(run.mode==='practice'&&it.picked!==null);
+  let h='<div class="topline"><button class="linkbtn" id="homeBtn">← 返回首頁</button><span class="count">'+(run.i+1)+' / '+n+'</span></div>';
+  h+='<div class="bar"><i style="width:'+((run.i+1)/n*100)+'%"></i></div>';
+  if(it.q.topic) h+='<span class="chip">'+esc(it.q.topic)+'</span>';
+  h+='<div class="stem">'+stemHTML(it.q.q,reveal?it.opts[ci].t:null)+'</div><div class="opts">';
+  it.opts.forEach((o,i)=>{
+    let cls='opt';
+    if(reveal){cls+=' locked';if(o.ok)cls+=' correct';else if(it.picked===i)cls+=' wrong';else cls+=' dim';}
+    else if(it.picked===i)cls+=' picked';
+    const mark=reveal?(o.ok?'✓':(it.picked===i?'✗':'')):'';
+    h+='<button class="'+cls+'" data-i="'+i+'"><span class="badge">'+String.fromCharCode(65+i)+'</span><span class="txt"><span>'+esc(o.t)+'</span></span><span class="mark">'+mark+'</span></button>';
+  });
+  h+='</div>';
+  if(reveal) h+=fbHTML(it,run.mode==='practice');
+  const last=run.i===n-1;
+  h+='<div class="nav"><button class="btn ghost" id="prevBtn"'+(run.i===0?' disabled':'')+'>← 上一題</button>'+
+     '<button class="btn" id="nextBtn">'+(last?(run.mode==='exam'?'交卷':'完成'):'下一題 →')+'</button></div>';
+  $('#quizBody').innerHTML=h;
+  window.scrollTo(0,0);
+}
+
+function choose(i){
+  const it=run.items[run.i];
+  if(run.mode==='study') return;
+  if(run.mode==='practice'){
+    if(it.picked!==null) return;
+    it.picked=i;recordResult(it.q.id,it.opts[i].ok);
+  }else{it.picked=i;}
+  renderQ();
+}
+function next(){
+  if(run.i<run.items.length-1){run.i++;renderQ();return;}
+  if(run.mode==='exam'){
+    const un=run.items.filter(it=>it.picked===null).length;
+    if(un&&!run.warned){run.warned=true;toast('仲有 '+un+' 題未答，再撳一次就交卷');return;}
+  }
+  finish();
+}
+function prev(){if(run.i>0){run.i--;renderQ();}}
+function goHome(){run=null;renderHome();showScreen('home');}
+
+function finish(){
+  if(run.mode==='study'){toast('溫書完成');goHome();return;}
+  if(run.mode==='exam'){
+    run.items.forEach(it=>{if(it.picked!==null)recordResult(it.q.id,it.opts[it.picked].ok);});
+  }
+  showResult();
+}
+
+function showResult(){
+  const items=run.items;
+  const isOk=it=>it.picked!==null&&it.opts[it.picked].ok;
+  const good=items.filter(isOk).length;
+  const bad=items.filter(it=>!isOk(it));
+  const pct=Math.round(good/items.length*100);
+  let h='<p class="muted" style="margin:6px 0 0">'+(run.mode==='exam'?'模擬考試':'練習')+'結果</p>';
+  h+='<div class="score">'+good+' / '+items.length+'</div><p class="sub">'+pct+'%'+(bad.length?'，答錯或未答 '+bad.length+' 題，已加入錯題本':'，全對')+'</p>';
+  h+='<div class="row">'+(bad.length?'<button class="btn" id="retryBad">重做呢 '+bad.length+' 題</button>':'')+
+     '<button class="btn ghost" id="again">再抽一輪</button><button class="btn ghost" id="resHome">返回首頁</button></div>';
+  bad.forEach(it=>{
+    const ci=it.opts.findIndex(o=>o.ok);
+    h+='<div class="review">'+(it.q.topic?'<span class="chip">'+esc(it.q.topic)+'</span>':'')+
+       '<div class="stem">'+stemHTML(it.q.q,it.opts[ci].t)+'</div>'+
+       '<p class="pick-line">'+(it.picked===null?'你冇答':'你揀咗 '+String.fromCharCode(65+it.picked)+'. '+esc(it.opts[it.picked].t))+
+       '　正確：'+String.fromCharCode(65+ci)+'. '+esc(it.opts[ci].t)+'</p>'+fbHTML(it,false)+'</div>';
+  });
+  $('#resultBody').innerHTML=h;
+  showScreen('result');
+}
+
+/* ===== 加題目 ===== */
+function mergeNew(items){
+  const exist=new Set(allQuestions().map(q=>q.id));
+  const fresh=[];let dup=0;
+  items.forEach(it=>{
+    const id=qid(it);
+    if(exist.has(id)){dup++;}else{exist.add(id);fresh.push(it);}
+  });
+  return {fresh:fresh,dup:dup};
+}
+function splitImport(txt){
+  const blocks=String(txt).replace(/\r/g,'').split(/\n[ \t]*\n/);
+  const o=[],q=[];
+  blocks.forEach(b=>{if(/^\s*排序\s*[｜|:：]/.test(b))o.push(b);else q.push(b);});
+  return {ord:o,mcq:q.join('\n\n')};
+}
+function previewImport(){
+  const txt=$('#importText').value;
+  const box=$('#importMsg'), btn=$('#importBtn');
+  if(!txt.trim()){box.innerHTML='';btn.disabled=true;pending=[];pendingOrd=[];return;}
+  const sp=splitImport(txt);
+  const r=parseText(sp.mcq), m=mergeNew(r.items);
+  const po=parseOrdering(sp.ord), mo=mergeNewOrd(po.items);
+  pending=m.fresh;pendingOrd=mo.fresh;
+  let h='';
+  if(sp.mcq.trim())h+='選擇題：解析到 <b>'+r.items.length+'</b> 題，可加入 <b>'+m.fresh.length+'</b> 題'+(m.dup?'，<b>'+m.dup+'</b> 題已經喺題庫（重複，會略過）':'')+'。<br>';
+  if(sp.ord.length)h+='排序題：解析到 <b>'+po.items.length+'</b> 組，可加入 <b>'+mo.fresh.length+'</b> 組'+(mo.dup?'，<b>'+mo.dup+'</b> 組已經喺題庫（會略過）':'')+'。<br>';
+  const errs=r.errors.concat(po.errors);
+  if(errs.length){h+='<div class="err">有 '+errs.length+' 段未能解析：<ul>'+errs.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></div>';}
+  box.innerHTML=h;
+  btn.disabled=!(m.fresh.length||mo.fresh.length);
+}
+function doImport(){
+  if(!pending.length&&!pendingOrd.length) return;
+  const a=pending.length,b=pendingOrd.length;
+  if(a){userQs=userQs.concat(pending);saveUser();}
+  if(b){userOrd=userOrd.concat(pendingOrd);saveOrd();}
+  toast('已加入 '+(a?a+' 題選擇題':'')+(a&&b?'、':'')+(b?b+' 組排序題':''));
+  pending=[];pendingOrd=[];$('#importText').value='';previewImport();renderHome();
+}
+function twoStep(btn,label,fn){
+  let armed=false,timer=null;
+  btn.addEventListener('click',()=>{
+    if(!armed){armed=true;btn.textContent='再撳一次確認';timer=setTimeout(()=>{armed=false;btn.textContent=label;},3000);return;}
+    clearTimeout(timer);armed=false;btn.textContent=label;fn();
+  });
+}
+
+/* ===== 匯出成新 HTML：將所有題目寫入 BUILTIN ===== */
+function buildHTML(){
+  const all=allQuestions().map(q=>({topic:q.topic||'',q:q.q,options:q.options,answer:q.answer,explain:q.explain||'',vocab:q.vocab||''}));
+  const ords=allOrdering().map(o=>({topic:o.topic||'',first:o.first,mine:o.mine?true:undefined,s:o.s.map(x=>({t:x.t,hl:x.hl||[],why:x.why||''}))}));
+  const enc=o=>JSON.stringify(o).replace(/</g,'\\u003c');
+  function swap(str,S,E,body){
+    const a=str.indexOf(S), b=str.indexOf(E,a);
+    if(a<0||b<0) throw new Error('marker');
+    return str.slice(0,a)+S+body+str.slice(b);
+  }
+  let out=swap(PRISTINE,'/*BUILTIN_'+'START*/','/*BUILTIN_'+'END*/','const BUILTIN=[\n'+all.map(enc).join(',\n')+'\n];');
+  out=swap(out,'/*ORDER_'+'START*/','/*ORDER_'+'END*/','const ORDERING=[\n'+ords.map(enc).join(',\n')+'\n];');
+  return {html:out,n:all.length,o:ords.length};
+}
+function downloadHTML(){
+  try{
+    const r=buildHTML();
+    const d=new Date(), pad=x=>String(x).padStart(2,'0');
+    const name='quiz_'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.html';
+    const blob=new Blob([r.html],{type:'text/html'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+    toast('已匯出 '+r.n+' 題、'+r.o+' 組排序：'+name);
+  }catch(e){toast('匯出失敗：'+e.message);}
+}
+
+/* ===== 事件 ===== */
+$('#startBtn').addEventListener('click',startFromHome);
+$('#toAdd').addEventListener('click',()=>{showScreen('add');previewImport();});
+$('#addBack').addEventListener('click',()=>{renderHome();showScreen('home');});
+$('#importText').addEventListener('input',previewImport);
+$('#importBtn').addEventListener('click',doImport);
+$('#buildBtn').addEventListener('click',downloadHTML);
+
+$('#exportBtn').addEventListener('click',()=>{
+  const b=$('#exportBox');b.hidden=false;b.value=JSON.stringify(userQs,null,1);b.select();
+  try{navigator.clipboard&&navigator.clipboard.writeText(b.value).then(()=>toast('已複製'),()=>{});}catch(e){}
+});
+$('#jsonBtn').addEventListener('click',()=>{
+  try{
+    const arr=JSON.parse($('#jsonIn').value);
+    if(!Array.isArray(arr)) throw new Error('not array');
+    const items=arr.filter(validItem).map(o=>({topic:o.topic||'',q:o.q,options:o.options,answer:o.answer,explain:o.explain||'',vocab:o.vocab||''}));
+    const m=mergeNew(items);
+    userQs=userQs.concat(m.fresh);saveUser();
+    toast('匯入 '+m.fresh.length+' 題'+(m.dup?'，略過重複 '+m.dup+' 題':''));
+    $('#jsonIn').value='';renderHome();
+  }catch(e){toast('匯入失敗：內容唔係正確嘅 JSON 陣列');}
+});
+twoStep($('#clearUser'),'清除自己加嘅題目',()=>{userQs=[];saveUser();renderHome();toast('已清除');});
+twoStep($('#clearWrong'),'清空錯題本',()=>{wrongIds=[];saveWrong();renderHome();toast('錯題本已清空');});
+
+$('#quizBody').addEventListener('click',e=>{
+  const o=e.target.closest('.opt');
+  if(o){choose(parseInt(o.dataset.i,10));return;}
+  if(e.target.closest('#nextBtn')){next();return;}
+  if(e.target.closest('#prevBtn')){prev();return;}
+  if(e.target.closest('#homeBtn')){goHome();}
+});
+$('#resultBody').addEventListener('click',e=>{
+  if(e.target.closest('#retryBad')){
+    const bad=run.items.filter(it=>!(it.picked!==null&&it.opts[it.picked].ok)).map(it=>it.q);
+    startRunWith(shuffle(bad),'practice',prefs.shuffle);return;
+  }
+  if(e.target.closest('#again')){goHome();startFromHome();return;}
+  if(e.target.closest('#resHome')){goHome();}
+});
+document.addEventListener('keydown',e=>{
+  if(currentScreen!=='quiz'||!run) return;
+  if(e.target.matches&&e.target.matches('input,textarea')) return;
+  if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' ')) return;
+  const k=e.key.toLowerCase();
+  if(['1','2','3','4','a','b','c','d'].indexOf(k)>=0){
+    const i=isNaN(k)?k.charCodeAt(0)-97:parseInt(k,10)-1;
+    if(i<run.items[run.i].opts.length) choose(i);
+  }else if(k==='enter'||k==='arrowright'){e.preventDefault();next();}
+  else if(k==='arrowleft'){prev();}
+});
+
+/* ===================== 排序練習 ===================== */
+const KEY_ORD='eq_user_ordering_v1';
+function hashStr(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}return (h>>>0).toString(36);}
+function ordId(o){return 'o'+hashStr(norm(o.first)+'|'+o.s.map(x=>norm(x.t)).join('|'));}
+function validOrd(o){return !!(o&&typeof o.first==='string'&&Array.isArray(o.s)&&o.s.length===3&&o.s.every(x=>x&&typeof x.t==='string'));}
+let userOrd=(store.get(KEY_ORD,[])||[]).filter(validOrd);
+let pendingOrd=[];
+function saveOrd(){store.set(KEY_ORD,userOrd);}
+function allOrdering(){
+  const seen=new Set(),res=[],userIds=new Set(userOrd.map(ordId));
+  ORDERING.concat(userOrd).forEach(o=>{
+    const id=ordId(o);
+    if(!seen.has(id)){seen.add(id);res.push(Object.assign({},o,{id:id,mine:userIds.has(id)||!!o.mine||/^自創/.test(o.topic||'')}));}
+  });
+  return res;
+}
+function mergeNewOrd(items){
+  const exist=new Set(allOrdering().map(o=>o.id)),fresh=[];let dup=0;
+  items.forEach(o=>{const id=ordId(o);if(exist.has(id)){dup++;}else{exist.add(id);fresh.push(o);}});
+  return {fresh:fresh,dup:dup};
+}
+function parseOrdering(blocks){
+  const items=[],errors=[];
+  blocks.forEach((raw,bi)=>{
+    const lines=raw.split('\n').map(s=>s.trim()).filter(Boolean);
+    let topic='',first='',cur=null;const sents={};
+    for(const ln of lines){
+      let m;
+      if((m=ln.match(/^排序\s*[｜|:：]\s*(.*)$/))){topic=m[1].trim();continue;}
+      if((m=ln.match(/^首句\s*[:：]\s*(.*)$/))){first=m[1].trim();cur=null;continue;}
+      if((m=ln.match(/^([2-4])\s*[.、)）]\s*(.+)$/))){cur=parseInt(m[1],10);sents[cur]={t:m[2].trim(),hl:[],why:''};continue;}
+      if(cur&&(m=ln.match(/^重點\s*[:：]\s*(.*)$/))){sents[cur].hl=m[1].split(/[;；]/).map(s=>s.trim()).filter(Boolean);continue;}
+      if(cur&&(m=ln.match(/^方法\s*[:：]\s*(.*)$/))){sents[cur].why=m[1].trim();continue;}
+    }
+    const tag='排序第 '+(bi+1)+' 段'+(topic?'（'+topic+'）':'');
+    if(!first){errors.push(tag+'：缺少「首句：」');return;}
+    if(!sents[2]||!sents[3]||!sents[4]){errors.push(tag+'：要有 2.、3.、4. 三句');return;}
+    items.push({topic:topic,first:first,s:[sents[2],sents[3],sents[4]]});
+  });
+  return {items:items,errors:errors};
+}
+function markText(text,terms){
+  const ranges=[];
+  (terms||[]).forEach(t=>{if(!t)return;const i=text.indexOf(t);if(i>=0)ranges.push([i,i+t.length]);});
+  ranges.sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  ranges.forEach(r=>{const l=merged[merged.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else merged.push(r.slice());});
+  let out='',pos=0;
+  merged.forEach(r=>{out+=esc(text.slice(pos,r[0]))+'<mark class="cue">'+esc(text.slice(r[0],r[1]))+'</mark>';pos=r[1];});
+  return out+esc(text.slice(pos));
+}
+function derange(){let a;do{a=shuffle([0,1,2]);}while(a[0]===0&&a[1]===1&&a[2]===2);return a;}
+
+let ord=null;
+function methodHTML(){
+  return '<details class="nsec"><summary>解題方法（先睇再做）</summary><div class="nblk"><ol class="nul">'+
+   '<li><b>先睇固定首句</b>，搵出主題同關鍵名詞（例如 blue whales、electric car）。</li>'+
+   '<li><b>搵第 2 句</b>：通常用代詞（They、This、We did this）或者同義詞扣住首句關鍵詞，唔會突然轉話題。</li>'+
+   '<li><b>搵最後一句</b>：常有結論、例子或轉折（So、Then、For example、But），或者 this、there、it 呢類指代詞。</li>'+
+   '<li><b>中間靠連接詞定邏輯</b>：In fact（加強或更正）、What\'s more（遞進）、However（轉折）、This is because（原因）。</li>'+
+   '<li><b>驗證</b>：指代詞嘅對象一定要喺前面已出現；時態同人稱要順（例如由 we 轉做 you 一定有原因）；整段讀一次睇流唔流暢。</li></ol>'+
+   '<p>黃色螢光筆 <mark class="cue">好似咁</mark> 標示嘅就係銜接重點：指代詞、連接詞，或者重複嘅關鍵詞。</p></div></details>';
+}
+function renderOrderHome(){
+  const all=allOrdering();
+  const own=all.filter(o=>o.mine).length, ex=all.length-own;
+  let h='<button class="linkbtn" id="ordBack">← 返回</button><h1>排序練習</h1>'+
+   '<p class="sub">Part 2：第 1 句固定，將其餘 3 句排返正確次序。共 '+all.length+' 組（考試 '+ex+'、自創或自己加 '+own+'）。</p>'+methodHTML()+
+   '<label class="field">抽幾多組<input id="ordCount" type="number" min="1" max="'+all.length+'" value="'+Math.min(all.length,6)+'" inputmode="numeric"></label>'+
+   '<div class="modes">'+
+   '<label class="mode"><input type="radio" name="oscope" value="all" checked><div><b>全部</b></div></label>'+
+   '<label class="mode"><input type="radio" name="oscope" value="exam"><div><b>只做考試真題</b></div></label>'+
+   '<label class="mode"><input type="radio" name="oscope" value="mine"><div><b>只做自創同自己加嘅</b></div></label></div>'+
+   '<button class="btn block" id="ordStart">開始</button>';
+  $('#orderBody').innerHTML=h;
+}
+function startOrderWith(sets){
+  ord={items:sets.map(o=>({set:o,disp:derange(),placed:[],checked:false,ok:false})),i:0,done:false};
+  renderOrder();
+}
+function startOrder(){
+  const scope=document.querySelector('input[name=oscope]:checked').value;
+  let pool=allOrdering();
+  if(scope==='exam')pool=pool.filter(o=>!o.mine);
+  if(scope==='mine')pool=pool.filter(o=>o.mine);
+  if(!pool.length){toast('呢個範圍冇題目');return;}
+  let n=parseInt($('#ordCount').value,10);if(!(n>0))n=pool.length;
+  pool=shuffle(pool).slice(0,Math.min(n,pool.length));
+  startOrderWith(pool);
+  showScreen('order');
+}
+function renderOrder(){
+  if(ord.done){renderOrderResult();return;}
+  const it=ord.items[ord.i],n=ord.items.length,S=it.set.s;
+  let h='<div class="topline"><button class="linkbtn" id="ordHome">← 返回</button><span class="count">'+(ord.i+1)+' / '+n+'</span></div>'+
+   '<div class="bar"><i style="width:'+((ord.i+1)/n*100)+'%"></i></div>';
+  if(it.set.topic)h+='<span class="chip">'+esc(it.set.topic)+'</span>';
+  h+='<div class="ofix"><span class="on">1</span><div class="otext"><b>'+esc(it.set.first)+'</b></div></div>';
+  if(!it.checked){
+    for(let k=0;k<3;k++){
+      h+='<div class="oslot"><span class="on">'+(k+2)+'</span>'+
+        (it.placed[k]!==undefined?'<button class="ocard placed" data-k="'+k+'">'+esc(S[it.placed[k]].t)+'</button>':'<div class="oempty">撳下面嘅句子放入第 '+(k+2)+' 位</div>')+'</div>';
+    }
+    h+='<div class="opool">';
+    it.disp.forEach(idx=>{if(it.placed.indexOf(idx)<0)h+='<button class="ocard" data-s="'+idx+'">'+esc(S[idx].t)+'</button>';});
+    h+='</div><div class="nav"><button class="btn ghost" id="ordReset">清除重排</button><button class="btn" id="ordCheck"'+(it.placed.length===3?'':' disabled')+'>對答案</button></div>';
+  }else{
+    const pos=[0,1,2].map(j=>it.disp.indexOf(j)+2).join('→');
+    h+='<div class="fb '+(it.ok?'ok':'bad')+'"><p class="verdict">'+(it.ok?'全對':'有 '+it.placed.filter((x,k)=>x!==k).length+' 個位置唔啱')+'</p>'+
+      '<p class="why">你排嘅次序（以正確句號計）：'+it.placed.map(x=>x+2).join('→')+'<br>呢題畫面原本位置排列（正確第 2、3、4 句喺畫面第幾位）：'+pos+'</p></div>';
+    for(let j=0;j<3;j++){
+      const good=it.placed[j]===j;
+      h+='<div class="oslot '+(good?'good':'bad')+'"><span class="on">'+(j+2)+'</span><div class="otext">'+markText(S[j].t,S[j].hl)+
+        (S[j].why?'<p class="why">'+esc(S[j].why)+'</p>':'')+'</div><span class="omark">'+(good?'✓':'✗')+'</span></div>';
+    }
+    h+='<div class="nav"><button class="btn" id="ordNext">'+(ord.i===n-1?'完成':'下一組 →')+'</button></div>';
+  }
+  $('#orderBody').innerHTML=h;
+  window.scrollTo(0,0);
+}
+function renderOrderResult(){
+  const good=ord.items.filter(it=>it.ok).length,bad=ord.items.filter(it=>!it.ok);
+  let h='<p class="muted" style="margin:6px 0 0">排序練習結果</p><div class="score">'+good+' / '+ord.items.length+'</div>'+
+   '<p class="sub">'+(bad.length?bad.length+' 組未全對':'全部全對')+'</p><div class="row">'+
+   (bad.length?'<button class="btn" id="ordRetry">重做呢 '+bad.length+' 組</button>':'')+
+   '<button class="btn ghost" id="ordHome2">返回排序首頁</button></div>';
+  $('#orderBody').innerHTML=h;
+}
+function ordCheck(){
+  const it=ord.items[ord.i];
+  if(it.placed.length<3)return;
+  it.checked=true;it.ok=it.placed.every((x,k)=>x===k);
+  renderOrder();
+}
+function ordNext(){
+  if(ord.i<ord.items.length-1){ord.i++;renderOrder();}
+  else{ord.done=true;renderOrder();}
+}
+$('#orderBody').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#ordBack')){renderHome();showScreen('home');return;}
+  if(t.closest('#ordStart')){startOrder();return;}
+  if(t.closest('#ordHome')||t.closest('#ordHome2')){renderOrderHome();return;}
+  if(t.closest('#ordRetry')){startOrderWith(shuffle(ord.items.filter(it=>!it.ok).map(it=>it.set)));return;}
+  if(!ord||ord.done)return;
+  const it=ord.items[ord.i];
+  const p=t.closest('.ocard.placed');
+  if(p){it.placed.splice(parseInt(p.dataset.k,10),1);renderOrder();return;}
+  const c=t.closest('.ocard[data-s]');
+  if(c&&it.placed.length<3){it.placed.push(parseInt(c.dataset.s,10));renderOrder();return;}
+  if(t.closest('#ordReset')){it.placed=[];renderOrder();return;}
+  if(t.closest('#ordCheck')){ordCheck();return;}
+  if(t.closest('#ordNext')){ordNext();}
+});
+
+/* ===================== 教學筆記 ===================== */
+const fmt=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function blockHTML(b){
+  if(b.t==='p')return '<div class="nblk"><p>'+fmt(b.x)+'</p></div>';
+  if(b.t==='ul')return '<div class="nblk">'+(b.h?'<h3>'+esc(b.h)+'</h3>':'')+'<ul class="nul">'+b.x.map(x=>'<li>'+fmt(x)+'</li>').join('')+'</ul></div>';
+  if(b.t==='tense')return '<div class="nblk tense"><h4>'+b.n+'. '+esc(b.en)+' <span>'+esc(b.zh)+'</span></h4>'+
+    '<p><b>形式</b>　'+esc(b.form)+'</p><p><b>用法</b>　'+esc(b.use)+'</p><p><b>提示詞</b>　'+esc(b.sig)+'</p><p class="ex">'+esc(b.ex)+'</p></div>';
+  if(b.t==='table')return '<div class="nblk tblwrap"><table class="ntable"><thead><tr>'+b.head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
+    b.rows.map(r=>'<tr>'+r.map(c=>'<td>'+fmt(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  if(b.t==='vocab')return '<h3 class="vh">'+esc(b.h)+'</h3>'+b.list.map(v=>
+    '<div class="nblk vrow"><b>'+esc(v[0])+'</b> <i>'+esc(v[1])+'</i>　'+esc(v[2])+'<br><span class="en">'+esc(v[3])+'</span><br><span class="ex">'+esc(v[4])+'</span></div>').join('');
+  return '';
+}
+let notesBuilt=false;
+function renderNotes(){
+  if(!notesBuilt){
+    $('#notesBody').innerHTML=NOTES.map(sec=>'<details class="nsec"><summary>'+esc(sec.title)+'</summary>'+sec.blocks.map(blockHTML).join('')+'</details>').join('');
+    notesBuilt=true;
+  }
+}
+function filterNotes(){
+  const q=$('#nsearch').value.trim().toLowerCase();
+  document.querySelectorAll('#notesBody details.nsec').forEach(d=>{
+    const titleHit=!q||d.querySelector('summary').textContent.toLowerCase().indexOf(q)>=0;
+    let any=false;
+    d.querySelectorAll('.nblk, .vh, tbody tr').forEach(el=>{
+      if(el.classList.contains('vh')){el.hidden=!!q;return;}
+      const hit=titleHit||el.textContent.toLowerCase().indexOf(q)>=0;
+      el.hidden=!hit;if(hit)any=true;
+    });
+    d.hidden=!!q&&!any;
+    d.open=!!q&&any;
+  });
+}
+
+/* ===================== 聽力練習 ===================== */
+const LDAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const HOURW={3:'three',4:'four',5:'five',6:'six',7:'seven',8:'eight'};
+const NUMW={12:'twelve',13:'thirteen',14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',19:'nineteen',20:'twenty',25:'twenty-five',30:'thirty',35:'thirty-five',40:'forty',45:'forty-five',50:'fifty',60:'sixty',70:'seventy',80:'eighty',90:'ninety'};
+const DIGW=['oh','one','two','three','four','five','six','seven','eight','nine'];
+const CONF={2:5,5:2,3:8,8:3,1:7,7:1,4:9,9:4,6:0,0:6};
+function rnd(n){return Math.floor(Math.random()*n);}
+function pick1(a){return a[rnd(a.length)];}
+function mkL(kind,say,q,optVals,correct,tip){
+  const opts=shuffle(optVals);
+  return {kind:kind,say:say,q:q,opts:opts,ans:opts.indexOf(correct),tip:tip};
+}
+function genDay(){
+  let a,b;
+  if(Math.random()<0.5){const p=shuffle(['Monday','Sunday']);a=p[0];b=p[1];}
+  else{const t=shuffle(LDAYS);a=t[0];b=t[1];}
+  let c;do{c=pick1(LDAYS);}while(c===a||c===b);
+  return mkL('星期','I was going to see my mother on '+a+', but she is busy that day. So I will visit her on '+b+' instead. And I will see my sister on '+c+'.',
+    'When will the woman see her mother?',[a,b,c],b,'原定係 '+a+'，之後改咗做 '+b+'（instead）；'+c+' 係見妹妹。答案係「最後確認」嘅日子。Monday 同 Sunday 係近音。');
+}
+function spokenTime(x){
+  const hw=HOURW[x.h],lab=x.h+':'+(x.m<10?'0'+x.m:x.m);
+  if(x.m===0)return {txt:hw+" o'clock",lab:lab,form:hw+" o'clock ＝ "+lab};
+  const r=Math.random();
+  if(r<0.34)return {txt:'half past '+hw,lab:lab,form:'half past '+hw+' ＝ '+lab};
+  if(r<0.67)return {txt:'half '+hw,lab:lab,form:'half '+hw+' ＝ '+lab+'（英式口語）'};
+  return {txt:hw+' thirty',lab:lab,form:hw+' thirty ＝ '+lab};
+}
+function genTime(){
+  const h=pick1([3,4,5,6,7]);
+  const r=shuffle([{h:h,m:30},{h:h+1,m:0},{h:h+1,m:30}]).map(spokenTime);
+  return mkL('時間','The meeting was at '+r[0].txt+', but the manager has moved it. It will now start at '+r[1].txt+'. Dinner is at '+r[2].txt+'.',
+    'What time is the meeting now?',[r[0].lab,r[1].lab,r[2].lab],r[1].lab,
+    '原定 '+r[0].form+'；改咗做 '+r[1].form+'；'+r[2].form+' 係晚餐。要聽最後確認嘅時間。');
+}
+function genMoney(){
+  const pairs=[[13,30],[14,40],[15,50],[16,60]];
+  const p=pick1(pairs),teen=p[0],ty=p[1];
+  let third;do{third=pick1([12,20,25,35,45,70]);}while(third===teen||third===ty);
+  const lab=n=>'£'+n;
+  if(Math.random()<0.5){
+    return mkL('金額','The boots were '+NUMW[ty]+' pounds, but in the sale the woman paid only '+NUMW[teen]+' pounds.',
+      'How much did the woman pay for the boots?',[lab(teen),lab(ty),lab(third)],lab(teen),
+      '原價 £'+ty+'（'+NUMW[ty]+'），特價 £'+teen+'（'+NUMW[teen]+'）。teen 結尾重音喺後，ty 結尾重音喺前。');
+  }
+  const a=Math.random()<0.5?ty:teen,b=a===ty?teen:ty;
+  return mkL('金額','The woman had '+NUMW[a]+' pounds last month, and now she has '+NUMW[b]+' pounds.',
+    'How much money does the woman have now?',[lab(teen),lab(ty),lab(third)],lab(b),
+    '上個月 £'+a+'（'+NUMW[a]+'），而家 £'+b+'（'+NUMW[b]+'）。留意 teen／ty 嘅重音分別。');
+}
+function spokenDigits(g){
+  const out=[];
+  for(let i=0;i<g.length;i++){
+    if(i+1<g.length&&g[i]===g[i+1]){out.push('double '+DIGW[g[i]]);i++;}
+    else out.push(DIGW[g[i]]);
+  }
+  return out.join(' ');
+}
+function genPhone(){
+  const groups=[3,4,3];
+  const dig=[];for(let i=0;i<10;i++)dig.push(rnd(10));
+  if(dig[0]===0)dig[0]=1+rnd(9);
+  const fmtN=d=>d.slice(0,3).join('')+'-'+d.slice(3,7).join('')+' '+d.slice(7).join('');
+  const correct=fmtN(dig);
+  const used=new Set([correct]);
+  let swapped=null,tries=0;
+  while(!swapped&&tries++<40){
+    const i=3+rnd(3);
+    if(dig[i]!==dig[i+1]){const d=dig.slice();const t=d[i];d[i]=d[i+1];d[i+1]=t;const s=fmtN(d);if(!used.has(s)){swapped=s;used.add(s);}}
+  }
+  let changed=null;tries=0;
+  while(!changed&&tries++<40){
+    const i=rnd(10),d=dig.slice();d[i]=(tries<30)?CONF[dig[i]]:(dig[i]+1+rnd(8))%10;
+    const s=fmtN(d);if(!used.has(s)){changed=s;used.add(s);}
+  }
+  if(!swapped){const d=dig.slice();d[9]=(d[9]+3)%10;swapped=fmtN(d);}
+  const sp=[dig.slice(0,3),dig.slice(3,7),dig.slice(7)].map(spokenDigits).join(', ');
+  return mkL('電話',"Please call the clinic on "+sp+".",'What number should the woman call?',[correct,swapped,changed],correct,
+    '選項只差一位或者兩位調轉。英式讀法：double five ＝ 55，oh ＝ 0。逐位核對，唔好淨係聽頭幾位。');
+}
+const LGEN={day:genDay,time:genTime,money:genMoney,phone:genPhone};
+let L=null;
+function renderListenHome(){
+  const ok=('speechSynthesis' in window);
+  let h='<button class="linkbtn" id="lBack">← 返回</button><h1>聽力練習</h1>'+
+   '<p class="sub">瀏覽器朗讀英式英語，練 Part 3 常見嘅星期、時間、金額、電話號碼。題目每次隨機生成。</p>'+
+   (ok?'':'<div class="note">呢個瀏覽器唔支援朗讀功能（iPhone Safari 同 Chrome 一般支援）。</div>')+
+   '<label class="field">題數<input id="lCount" type="number" min="1" max="50" value="10" inputmode="numeric"></label>'+
+   '<div class="modes">'+
+   '<label class="mode"><input type="radio" name="lkind" value="all" checked><div><b>全部混合</b></div></label>'+
+   '<label class="mode"><input type="radio" name="lkind" value="day"><div><b>星期</b><span>Monday／Sunday 近音、改期陷阱</span></div></label>'+
+   '<label class="mode"><input type="radio" name="lkind" value="time"><div><b>時間</b><span>half six ＝ 6:30 等英式讀法</span></div></label>'+
+   '<label class="mode"><input type="radio" name="lkind" value="money"><div><b>金額</b><span>thirteen／thirty 重音分辨</span></div></label>'+
+   '<label class="mode"><input type="radio" name="lkind" value="phone"><div><b>電話號碼</b><span>double five、位置調轉</span></div></label></div>'+
+   '<button class="btn block" id="lStart">開始</button>';
+  $('#listenBody').innerHTML=h;
+}
+function speak(text,slow){
+  if(!('speechSynthesis' in window)){toast('呢個瀏覽器唔支援朗讀');return;}
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='en-GB';u.rate=slow?0.62:0.85;
+    const vs=window.speechSynthesis.getVoices()||[];
+    const v=vs.find(x=>/en[-_]GB/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));
+    if(v)u.voice=v;
+    window.speechSynthesis.speak(u);
+  }catch(e){toast('朗讀失敗');}
+}
+function startListen(){
+  const kind=document.querySelector('input[name=lkind]:checked').value;
+  let n=parseInt($('#lCount').value,10);if(!(n>0))n=10;
+  const keys=Object.keys(LGEN),items=[];
+  for(let i=0;i<n;i++){items.push(LGEN[kind==='all'?pick1(keys):kind]());}
+  L={items:items,i:0,picked:null,good:0,done:false};
+  renderListen();
+  speak(items[0].say,false);
+}
+function renderListen(){
+  if(L.done){
+    $('#listenBody').innerHTML='<p class="muted" style="margin:6px 0 0">聽力練習結果</p><div class="score">'+L.good+' / '+L.items.length+'</div>'+
+      '<div class="row"><button class="btn" id="lAgain">再練一輪</button><button class="btn ghost" id="lHome2">返回聽力首頁</button></div>';
+    return;
+  }
+  const it=L.items[L.i],n=L.items.length,rev=L.picked!==null;
+  let h='<div class="topline"><button class="linkbtn" id="lHome">← 返回</button><span class="count">'+(L.i+1)+' / '+n+'</span></div>'+
+   '<div class="bar"><i style="width:'+((L.i+1)/n*100)+'%"></i></div><span class="chip">'+esc(it.kind)+'</span>'+
+   '<div class="row"><button class="btn ghost" id="lPlay">🔊 播放</button><button class="btn ghost" id="lSlow">🐢 慢速</button></div>'+
+   '<div class="stem" style="font-size:19px">'+esc(it.q)+'</div><div class="opts">';
+  it.opts.forEach((o,i)=>{
+    let cls='opt';
+    if(rev){cls+=' locked';if(i===it.ans)cls+=' correct';else if(L.picked===i)cls+=' wrong';else cls+=' dim';}
+    h+='<button class="'+cls+'" data-i="'+i+'"><span class="badge">'+String.fromCharCode(65+i)+'</span><span class="txt"><span>'+esc(o)+'</span></span><span class="mark">'+
+      (rev?(i===it.ans?'✓':(L.picked===i?'✗':'')):'')+'</span></button>';
+  });
+  h+='</div>';
+  if(rev)h+='<div class="fb '+(L.picked===it.ans?'ok':'bad')+'"><p class="verdict">'+(L.picked===it.ans?'答啱':'答錯')+'</p><p class="why">原文：'+esc(it.say)+'</p><p class="why">'+esc(it.tip)+'</p></div>'+
+    '<div class="nav"><button class="btn" id="lNext">'+(L.i===n-1?'完成':'下一題 →')+'</button></div>';
+  $('#listenBody').innerHTML=h;
+}
+$('#listenBody').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#lBack')){renderHome();showScreen('home');return;}
+  if(t.closest('#lStart')){startListen();return;}
+  if(t.closest('#lHome')||t.closest('#lHome2')){window.speechSynthesis&&window.speechSynthesis.cancel&&window.speechSynthesis.cancel();renderListenHome();return;}
+  if(t.closest('#lAgain')){renderListenHome();return;}
+  if(!L||L.done)return;
+  const it=L.items[L.i];
+  if(t.closest('#lPlay')){speak(it.say,false);return;}
+  if(t.closest('#lSlow')){speak(it.say,true);return;}
+  const o=t.closest('.opt');
+  if(o&&L.picked===null){L.picked=parseInt(o.dataset.i,10);if(L.picked===it.ans)L.good++;renderListen();return;}
+  if(t.closest('#lNext')){
+    if(L.i<L.items.length-1){L.i++;L.picked=null;renderListen();speak(L.items[L.i].say,false);}
+    else{L.done=true;renderListen();}
+  }
+});
+
+/* ===================== 首頁入口 ===================== */
+$('#toOrder').addEventListener('click',()=>{renderOrderHome();showScreen('order');});
+$('#toListen').addEventListener('click',()=>{renderListenHome();showScreen('listen');});
+$('#toNotes').addEventListener('click',()=>{renderNotes();showScreen('notes');});
+$('#notesBack').addEventListener('click',()=>{renderHome();showScreen('home');});
+$('#nsearch').addEventListener('input',filterNotes);
+
+renderHome();
+})();
+</script>
+</body>
+</html>
