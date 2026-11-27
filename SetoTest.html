@@ -174,6 +174,10 @@ summary{cursor:pointer;font-weight:700;padding:10px 0}
 .otext{flex:1;font-size:17px;line-height:1.55}
 .oempty{flex:1;border:1.5px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted);font-size:14px}
 .ocard{display:block;width:100%;text-align:left;font:inherit;font-size:16.5px;line-height:1.5;color:inherit;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;cursor:pointer}
+.ocard.dragsrc{opacity:.3}
+.odrag{position:fixed;z-index:9999;pointer-events:none;opacity:.92;box-shadow:0 8px 24px rgba(0,0,0,.28);margin:0!important;transform:scale(1.02)}
+.oslot.odrop{box-shadow:inset 0 3px 0 0 var(--accent)}
+.oslot .ocard[data-remove],.opool .ocard{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .oslot .ocard{flex:1;margin:0;background:var(--accent-soft);border-color:var(--accent)}
 .opool{margin-top:18px}
 .oslot.good .on{background:var(--ok);border-color:var(--ok);color:var(--surface)}
@@ -275,6 +279,18 @@ select.inline-sel{font:inherit;padding:8px 10px;border:1.5px solid var(--line);b
         <select id="voiceAccent">
           <option value="en-GB">英式英文</option>
           <option value="en-US">美式英文</option>
+        </select>
+      </label>
+
+      <label class="field">朗讀速度（整體）
+        <select id="voiceRate">
+          <option value="0.6">好慢</option>
+          <option value="0.75">慢</option>
+          <option value="0.85">稍慢</option>
+          <option value="0.94">正常</option>
+          <option value="1.1">稍快</option>
+          <option value="1.25">快</option>
+          <option value="1.5">好快</option>
         </select>
       </label>
 
@@ -1646,8 +1662,11 @@ let prefs = loadJSON(KEY_PREF, {
   cat: "all",
   level: "all",
   voice: "en-GB",
+  rate: 0.94,
   settingsOpen: false
 });
+if(!prefs || typeof prefs !== "object") prefs = {};
+if(!(Number(prefs.rate) > 0)) prefs.rate = 0.94;
 
 function recordWrong(qid){
   wrongIds.add(qid);
@@ -1701,7 +1720,7 @@ function speak(text){
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(str);
   u.lang = prefs.voice || "en-GB";
-  u.rate = 0.94;
+  u.rate = Number(prefs.rate) > 0 ? Number(prefs.rate) : 0.94;
   window.speechSynthesis.speak(u);
 }
 
@@ -1756,6 +1775,8 @@ function updateHome(){
   $("#catFilter").value = prefs.cat || "all";
   $("#levelFilter").value = prefs.level || "all";
   $("#voiceAccent").value = prefs.voice || "en-GB";
+  $("#voiceRate").value = String(Number(prefs.rate) > 0 ? prefs.rate : 0.94);
+  if($("#voiceRate").value === "") $("#voiceRate").value = "0.94";
   $("#onlyWrong").checked = Boolean(prefs.onlyWrong) && wrongIds.size > 0;
   $("#shuffleOpts").checked = Boolean(prefs.shuffleOpts);
 
@@ -1799,6 +1820,7 @@ function savePrefs(){
     cat: $("#catFilter").value,
     level: $("#levelFilter").value,
     voice: $("#voiceAccent").value,
+    rate: Number($("#voiceRate").value) || 0.94,
     settingsOpen: Boolean(prefs.settingsOpen)
   };
   saveJSON(KEY_PREF, prefs);
@@ -2532,6 +2554,97 @@ function renderOrder(){
     };
   });
 
+  /* 拖拉排序：按住句子（手機長按約 0.25 秒）拉到想要嘅位置，放手後該句就入嗰個位置，其他句子向下退 */
+  if(!orderChecked){
+    const root = $("#orderBody");
+    root.querySelectorAll(".oslot .ocard[data-remove], .opool .ocard[data-add]").forEach(card => {
+      card.addEventListener("pointerdown", ev => {
+        if(ev.button !== undefined && ev.button !== 0) return;
+        const fromSlot = card.hasAttribute("data-remove");
+        const id = card.getAttribute(fromSlot ? "data-remove" : "data-add");
+        const isTouch = ev.pointerType === "touch";
+        const sx = ev.clientX, sy = ev.clientY;
+        let dragging = false, ghost = null, target = -1, timer = null, offY = 0;
+        const slots = () => [...root.querySelectorAll(".oslot")];
+
+        const begin = () => {
+          dragging = true;
+          const r = card.getBoundingClientRect();
+          offY = sy - r.top;
+          ghost = card.cloneNode(true);
+          ghost.className = "ocard odrag";
+          ghost.removeAttribute("data-remove"); ghost.removeAttribute("data-add");
+          ghost.style.width = r.width + "px";
+          ghost.style.left = r.left + "px";
+          ghost.style.top = r.top + "px";
+          document.body.appendChild(ghost);
+          card.classList.add("dragsrc");
+          if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+        };
+        const calcTarget = y => {
+          const sl = slots();
+          let idx = 0;
+          sl.forEach((el, i) => { const b = el.getBoundingClientRect(); if(y > b.bottom) idx = i + 1; });
+          const maxIdx = fromSlot ? orderPicked.length - 1 : Math.min(orderPicked.length, totalSlots - 1);
+          return Math.max(0, Math.min(idx, maxIdx));
+        };
+        const onMove = e => {
+          if(e.pointerId !== ev.pointerId) return;
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if(!dragging){
+            const moved = Math.hypot(dx, dy);
+            if(isTouch){ if(moved > 10){ cleanup(); } return; }   // 手機：未長按就郁 = 捲動頁面
+            if(moved > 6) begin(); else return;
+          }
+          e.preventDefault();
+          ghost.style.top = (e.clientY - offY) + "px";
+          const sl = slots();
+          const t = calcTarget(e.clientY);
+          if(t !== target){
+            sl.forEach(el => el.classList.remove("odrop"));
+            target = t;
+            if(sl[t]) sl[t].classList.add("odrop");
+          }
+          // 靠近畫面邊緣自動捲動
+          if(e.clientY < 70) window.scrollBy(0, -12);
+          else if(e.clientY > window.innerHeight - 70) window.scrollBy(0, 12);
+        };
+        const blockTouch = e => { if(dragging) e.preventDefault(); };
+        const cleanup = () => {
+          clearTimeout(timer);
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+          document.removeEventListener("pointercancel", onCancel);
+          document.removeEventListener("touchmove", blockTouch);
+          if(ghost){ ghost.remove(); ghost = null; }
+          card.classList.remove("dragsrc");
+          slots().forEach(el => el.classList.remove("odrop"));
+        };
+        const onCancel = () => { cleanup(); };
+        const onUp = e => {
+          if(e.pointerId !== ev.pointerId) return;
+          const was = dragging, t = target;
+          cleanup();
+          if(!was) return;           // 冇拖過 → 照舊當作點擊
+          card.__justDragged = true;
+          setTimeout(() => { card.__justDragged = false; }, 0);
+          if(t < 0) return;
+          const arr = orderPicked.filter(x => x !== id);
+          arr.splice(Math.min(t, arr.length), 0, id);
+          orderPicked = arr;
+          renderOrder();
+        };
+        document.addEventListener("pointermove", onMove, { passive: false });
+        document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onCancel);
+        document.addEventListener("touchmove", blockTouch, { passive: false });
+        if(isTouch) timer = setTimeout(begin, 250);
+      });
+      card.addEventListener("click", e => { if(card.__justDragged){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+      card.addEventListener("contextmenu", e => e.preventDefault());
+    });
+  }
+
   if(!orderExam){
     $("#ordReset").onclick = () => { orderPicked = []; orderChecked = false; renderOrder(); };
     $("#ordCheck").onclick = () => { orderChecked = true; renderOrder(); };
@@ -2992,6 +3105,7 @@ $("#count").onchange = () => { savePrefs(); updateHome(); };
 $("#catFilter").onchange = () => { savePrefs(); updateHome(); };
 $("#levelFilter").onchange = () => { savePrefs(); updateHome(); };
 $("#voiceAccent").onchange = () => { savePrefs(); };
+$("#voiceRate").onchange = () => { savePrefs(); speak("Hello. This is the reading speed you chose."); };
 document.querySelectorAll('input[name="mode"]').forEach(r => r.onchange = () => { savePrefs(); updateHome(); });
 $("#onlyWrong").onchange = () => { savePrefs(); updateHome(); };
 $("#shuffleOpts").onchange = savePrefs;
